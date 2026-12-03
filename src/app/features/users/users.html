@@ -1,0 +1,124 @@
+<app-page-header
+  title="Pengguna"
+  subtitle="Kelola akun dan hak akses pengguna Bengkel Andy Motor"
+></app-page-header>
+
+<section class="toolbar">
+  <div class="filters">
+    <input
+      class="search-input"
+      type="text"
+      placeholder="Cari nama atau username..."
+      [(ngModel)]="searchTerm"
+      (ngModelChange)="onFilterChange()"
+    />
+    <select class="filter-select" [(ngModel)]="roleFilter" (ngModelChange)="onFilterChange()">
+      <option value="">Semua Role</option>
+      <option value="admin">Admin</option>
+      <option value="kasir">Kasir</option>
+      <option value="mekanik">Mekanik</option>
+    </select>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openAddForm()">
+    + Tambah Pengguna
+  </button>
+</section>
+
+<section class="panel">
+  <ng-container *ngIf="users.length; else noUsers">
+    <div class="table-scroll" *ngIf="pagedUsers.length; else notFound">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Login Terakhir</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of pagedUsers; let i = index">
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td>{{ user.name }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td><span class="badge badge-role">{{ user.role | titlecase }}</span></td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-active]="user.status === 'aktif'"
+                [class.badge-inactive]="user.status === 'nonaktif'"
+              >{{ user.status | titlecase }}</span>
+            </td>
+            <td>{{ user.lastLogin }}</td>
+           <td>
+  <div class="actions-cell">
+    <button type="button" class="link-btn" (click)="openEditForm(user)">Edit</button>
+    <button type="button" class="link-btn" (click)="toggleStatus(user)">
+      {{ user.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
+    </button>
+  </div>
+</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #notFound>
+      <div class="empty-state">
+        <p class="empty-title">Pengguna tidak ditemukan</p>
+        <p class="empty-text">Coba gunakan kata pencarian atau filter yang berbeda.</p>
+      </div>
+    </ng-template>
+
+    <div class="pagination" *ngIf="pagedUsers.length">
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+      >&#8249;</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        *ngFor="let page of pageNumbers"
+        [class.is-active]="page === currentPage"
+        (click)="goToPage(page)"
+      >{{ page }}</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)"
+      >&#8250;</button>
+    </div>
+  </ng-container>
+
+  <ng-template #noUsers>
+    <div class="empty-state">
+      <p class="empty-title">Belum ada pengguna</p>
+      <p class="empty-text">Tambahkan pengguna pertama untuk mengelola akses aplikasi.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddForm()">+ Tambah Pengguna</button>
+    </div>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="isFormOpen"
+  [title]="editingUser ? 'Edit Pengguna' : 'Tambah Pengguna'"
+  (closed)="closeForm()"
+>
+  <app-user-form
+    [user]="editingUser"
+    (save)="onFormSave($event)"
+    (cancel)="closeForm()"
+  ></app-user-form>
+</app-modal>
+
+<app-toast [message]="toastMessage"></app-toast>

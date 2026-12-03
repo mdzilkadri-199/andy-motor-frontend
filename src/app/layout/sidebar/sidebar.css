@@ -1,0 +1,199 @@
+/* ==========================================
+   1. BASE SIDEBAR STYLES (Desktop Buka)
+   ========================================== */
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  height: 100vh;
+  flex-shrink: 0;
+  background-color: #ffffff;
+  border-right: 1px solid var(--color-border, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+              min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: width, min-width;
+}
+
+/* Header Sidebar (Logo / Brand) */
+.sidebar-header {
+  height: 52px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-primary, #0f172a);
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  font-size: 22px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary, #0f172a);
+  flex-shrink: 0;
+}
+
+/* Container Menu Internal */
+.sidebar-inner {
+  width: 100%;
+  padding: 12px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+}
+
+.nav-group {
+  margin-bottom: 8px;
+}
+
+.nav-group-label {
+  display: block;
+  padding: 12px 16px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #9a9a9a;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: var(--color-text, #333333);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.nav-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.nav-item:hover {
+  background-color: #f2f0ee;
+}
+
+.nav-item.is-active {
+  background-color: #f4e9e9;
+  border-left-color: var(--color-primary, #0f172a);
+  color: var(--color-primary, #0f172a);
+  font-weight: 600;
+}
+
+.nav-item.is-active .nav-icon {
+  color: var(--color-primary, #0f172a);
+}
+
+.nav-item.is-disabled {
+  color: #b7b4b0;
+  cursor: default;
+}
+
+/* ==========================================
+   2. DESKTOP MINI MODE (Saat Sidebar Ciut)
+   ========================================== */
+.sidebar.is-collapsed {
+  width: 60px;
+  min-width: 60px;
+}
+
+.sidebar.is-collapsed .sidebar-header {
+  padding: 0;
+  justify-content: center;
+}
+
+.sidebar.is-collapsed .brand-text,
+.sidebar.is-collapsed .nav-group-label,
+.sidebar.is-collapsed .nav-label {
+  display: none !important;
+}
+
+.sidebar.is-collapsed .nav-item {
+  padding: 10px 0;
+  justify-content: center;
+}
+
+/* Backdrop untuk Mobile */
+.sidebar-backdrop {
+  display: none;
+}
+
+/* ==========================================
+   3. MOBILE OVERLAY MODE (Layar <= 768px)
+   ========================================== */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
+    width: 220px !important;
+    min-width: 220px !important;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebar:not(.is-collapsed) {
+    transform: translateX(0);
+  }
+
+  .sidebar.is-collapsed {
+    transform: translateX(-100%);
+    width: 220px !important;
+    min-width: 220px !important;
+  }
+
+  .sidebar.is-collapsed .sidebar-header,
+  .sidebar:not(.is-collapsed) .sidebar-header {
+    padding: 0 16px;
+    justify-content: flex-start;
+  }
+
+  .sidebar.is-collapsed .brand-text,
+  .sidebar.is-collapsed .nav-group-label,
+  .sidebar.is-collapsed .nav-label {
+    display: block !important;
+  }
+
+  .sidebar.is-collapsed .nav-item,
+  .sidebar:not(.is-collapsed) .nav-item {
+    padding: 10px 18px;
+    justify-content: flex-start;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+  }
+}

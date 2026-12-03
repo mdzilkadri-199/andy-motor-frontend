@@ -1,0 +1,20 @@
+<div class="modal-overlay" *ngIf="open" (click)="closed.emit()">
+  <div
+    class="modal-panel"
+    [class.modal-wide]="size === 'wide'"
+    (click)="onPanelClick($event)"
+  >
+    <div class="modal-header">
+      <span class="modal-title">{{ title }}</span>
+      <button
+        type="button"
+        class="modal-close"
+        (click)="closed.emit()"
+        aria-label="Tutup"
+      >&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <ng-content></ng-content>
+    </div>
+  </div>
+</div>

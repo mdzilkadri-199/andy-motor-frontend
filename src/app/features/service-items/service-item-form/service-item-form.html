@@ -1,0 +1,52 @@
+<form class="service-item-form" (ngSubmit)="onSubmit()">
+  <div class="field">
+    <label for="si-name">Nama Jasa</label>
+    <input
+      id="si-name"
+      name="name"
+      type="text"
+      [(ngModel)]="name"
+      (blur)="nameTouched = true"
+    />
+    <p class="field-error" *ngIf="nameError">{{ nameError }}</p>
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for="si-minutes">Estimasi Waktu (menit)</label>
+      <input
+        id="si-minutes"
+        name="estimatedMinutes"
+        type="number"
+        [(ngModel)]="estimatedMinutes"
+        (blur)="estimatedMinutesTouched = true"
+      />
+      <p class="field-error" *ngIf="estimatedMinutesError">{{ estimatedMinutesError }}</p>
+    </div>
+
+    <div class="field">
+      <label for="si-price">Harga (Rp)</label>
+      <input
+        id="si-price"
+        name="price"
+        type="number"
+        [(ngModel)]="price"
+        (blur)="priceTouched = true"
+      />
+      <p class="field-error" *ngIf="priceError">{{ priceError }}</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="si-status">Status</label>
+    <select id="si-status" name="active" [(ngModel)]="active">
+      <option [ngValue]="true">Aktif</option>
+      <option [ngValue]="false">Nonaktif</option>
+    </select>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Batal</button>
+    <button type="submit" class="btn btn-primary">Simpan</button>
+  </div>
+</form>

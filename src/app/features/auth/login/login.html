@@ -1,0 +1,30 @@
+<div class="login-page">
+  <form class="login-card" (ngSubmit)="onSubmit()">
+    <h1 class="login-brand">ANDY MOTOR</h1>
+    <h2 class="login-title">Masuk ke Sistem</h2>
+
+    <label for="username">Username</label>
+    <input
+      id="username"
+      name="username"
+      type="text"
+      [(ngModel)]="username"
+      autocomplete="username"
+    />
+
+    <label for="password">Password</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      [(ngModel)]="password"
+      autocomplete="current-password"
+    />
+
+    <p class="login-error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+    <button type="submit">Masuk</button>
+
+    <p class="login-subtitle">Kelola penjualan dan servis bengkel</p>
+  </form>
+</div>

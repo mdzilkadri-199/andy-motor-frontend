@@ -1,0 +1,66 @@
+<app-page-header title="Monitoring Servis" subtitle="Pantau status pengerjaan servis kendaraan" />
+
+<div class="summary">
+  <span><strong>{{ countAll('Menunggu') }}</strong> menunggu</span>
+  <span><strong>{{ countAll('Dikerjakan') }}</strong> dikerjakan</span>
+  <span><strong>{{ countAll('Selesai') }}</strong> selesai</span>
+</div>
+
+<div class="toolbar">
+  <input
+    type="search"
+    placeholder="Cari no. servis, plat, pelanggan, atau mekanik..."
+    [(ngModel)]="searchTerm"
+  />
+</div>
+
+@if (errorMessage) {
+  <p class="error">{{ errorMessage }}</p>
+}
+
+<div class="board">
+  @for (col of columns; track col.status) {
+    <section class="column" [class]="'column col-' + col.status.toLowerCase()">
+      <header class="column-head">
+        <h2>{{ col.title }}</h2>
+        <span class="count">{{ matches(col.status).length }}</span>
+      </header>
+
+      <div class="cards">
+        @for (o of cardsFor(col.status); track o.id) {
+          <article class="card">
+            <div class="card-top">
+              <strong class="plate">{{ o.plateNumber }}</strong>
+              <span class="muted small">Dibuat {{ elapsed(o.date) }}</span>
+            </div>
+            <div class="muted small">{{ o.vehicleLabel }}</div>
+            <div class="order-no">{{ o.orderNumber }}</div>
+
+            <dl class="info">
+              <dt>Pelanggan</dt><dd>{{ o.customerName }}</dd>
+              <dt>Mekanik</dt><dd>{{ o.mechanic }}</dd>
+              <dt>Keluhan</dt><dd class="clamp">{{ o.complaint }}</dd>
+              <dt>Jasa</dt><dd>{{ jobSummary(o) }}</dd>
+            </dl>
+
+            @if (col.status !== 'Selesai') {
+              <button type="button" class="btn btn-primary" (click)="advance(o)">
+                {{ actionLabel(o) }}
+              </button>
+            }
+          </article>
+        } @empty {
+          <div class="empty">Tidak ada servis.</div>
+        }
+
+        @if (col.status === 'Selesai' && completedExtra > 0) {
+          <p class="more muted small">
+            dan {{ completedExtra }} servis selesai lainnya. Lihat selengkapnya di menu Servis.
+          </p>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null" />

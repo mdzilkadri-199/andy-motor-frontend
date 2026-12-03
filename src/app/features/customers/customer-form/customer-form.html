@@ -1,0 +1,34 @@
+<form class="customer-form" (ngSubmit)="onSubmit()">
+  <label for="customer-name">Nama</label>
+  <input
+    id="customer-name"
+    name="name"
+    type="text"
+    [(ngModel)]="name"
+    (blur)="nameTouched = true"
+  />
+  <p class="field-error" *ngIf="nameError">{{ nameError }}</p>
+
+  <label for="customer-phone">Nomor HP</label>
+  <input
+    id="customer-phone"
+    name="phone"
+    type="text"
+    [(ngModel)]="phone"
+    (blur)="phoneTouched = true"
+  />
+  <p class="field-error" *ngIf="phoneError">{{ phoneError }}</p>
+
+  <label for="customer-address">Alamat</label>
+  <textarea
+    id="customer-address"
+    name="address"
+    rows="2"
+    [(ngModel)]="address"
+  ></textarea>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Batal</button>
+    <button type="submit" class="btn btn-primary">Simpan</button>
+  </div>
+</form>

@@ -1,0 +1,256 @@
+<app-page-header
+  title="Pelanggan"
+  subtitle="Kelola data pelanggan Bengkel Andy Motor"
+></app-page-header>
+
+<section class="toolbar">
+  <input
+    class="search-input"
+    type="text"
+    placeholder="Cari nama atau nomor HP..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onSearchChange()"
+  />
+  <button type="button" class="btn btn-primary" (click)="openAddForm()">
+    + Tambah Pelanggan
+  </button>
+</section>
+
+<section class="panel">
+  <ng-container *ngIf="customers.length; else noCustomers">
+    <div class="table-scroll" *ngIf="pagedCustomers.length; else notFound">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama</th>
+            <th>No. HP</th>
+            <th>Alamat</th>
+            <th class="text-right">Kendaraan</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let customer of pagedCustomers; let i = index">
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td>{{ customer.name }}</td>
+            <td>{{ customer.phone }}</td>
+            <td>{{ customer.address }}</td>
+            <td class="text-right">{{ customer.vehicleCount }} kendaraan</td>
+            <td class="actions-cell">
+              <button type="button" class="link-btn" (click)="openDetail(customer)">Detail</button>
+              <button type="button" class="link-btn" (click)="openEditForm(customer)">Edit</button>
+              <button type="button" class="link-btn link-btn-danger" (click)="askDelete(customer)">Hapus</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #notFound>
+      <div class="empty-state">
+        <p class="empty-title">Pelanggan tidak ditemukan</p>
+        <p class="empty-text">Coba gunakan kata pencarian yang berbeda.</p>
+      </div>
+    </ng-template>
+
+    <div class="pagination" *ngIf="pagedCustomers.length">
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+      >&#8249;</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        *ngFor="let page of pageNumbers"
+        [class.is-active]="page === currentPage"
+        (click)="goToPage(page)"
+      >{{ page }}</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)"
+      >&#8250;</button>
+    </div>
+  </ng-container>
+
+  <ng-template #noCustomers>
+    <div class="empty-state">
+      <p class="empty-title">Belum ada pelanggan</p>
+      <p class="empty-text">Tambahkan pelanggan pertama untuk mulai mengelola data bengkel.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddForm()">+ Tambah Pelanggan</button>
+    </div>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="isFormOpen"
+  [title]="editingCustomer ? 'Edit Pelanggan' : 'Tambah Pelanggan'"
+  (closed)="closeForm()"
+>
+  <app-customer-form
+    [customer]="editingCustomer"
+    (save)="onFormSave($event)"
+    (cancel)="closeForm()"
+  ></app-customer-form>
+</app-modal>
+
+<app-modal
+  [open]="isDetailOpen"
+  title="Detail Pelanggan"
+  (closed)="closeDetail()"
+>
+  <div class="detail-content" *ngIf="selectedCustomer as customer">
+    <dl class="detail-list">
+      <dt>Nama</dt>
+      <dd>{{ customer.name }}</dd>
+
+      <dt>Nomor HP</dt>
+      <dd>{{ customer.phone || '-' }}</dd>
+
+      <dt>Alamat</dt>
+      <dd>{{ customer.address || '-' }}</dd>
+
+      <dt>Jumlah Kendaraan</dt>
+      <dd>{{ customer.vehicleCount }} kendaraan</dd>
+
+      <dt>Tanggal Terdaftar</dt>
+      <dd>{{ customer.registeredAt }}</dd>
+    </dl>
+
+    <h3 class="detail-subtitle">Riwayat Servis ({{ customerServiceOrders.length }})</h3>
+    <ng-container *ngIf="customerServiceOrders.length; else noServiceHistory">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No. Servis</th>
+              <th>Kendaraan</th>
+              <th>Tanggal</th>
+              <th>Status</th>
+              <th class="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of customerServiceOrders">
+              <td>
+                <button type="button" class="link-btn" (click)="openOrderDetail(order)">
+                  {{ order.orderNumber }}
+                </button>
+              </td>
+              <td>{{ order.plateNumber }}</td>
+              <td>{{ order.date | date:'d MMM y' }}</td>
+              <td>{{ order.status }}</td>
+              <td class="text-right">{{ order.total | rupiah }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <ng-template #noServiceHistory>
+      <p class="empty-text">Belum ada riwayat servis.</p>
+    </ng-template>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="isOrderDetailOpen"
+  title="Detail Servis"
+  (closed)="closeOrderDetail()"
+>
+  <div class="detail-content" *ngIf="selectedOrder as order">
+    <dl class="detail-list">
+      <dt>No. Servis</dt>
+      <dd>{{ order.orderNumber }}</dd>
+
+      <dt>Tanggal</dt>
+      <dd>{{ order.date | date:'d MMM y, HH:mm' }}</dd>
+
+      <dt>Kendaraan</dt>
+      <dd>{{ order.plateNumber }} ({{ order.vehicleLabel || '-' }})</dd>
+
+      <dt>Mekanik</dt>
+      <dd>{{ order.mechanic }}</dd>
+
+      <dt>Status</dt>
+      <dd>{{ order.status }}</dd>
+
+      <dt>Keluhan</dt>
+      <dd>{{ order.complaint || '-' }}</dd>
+    </dl>
+
+    <p class="empty-text" *ngIf="loadingOrderDetail">Memuat rincian jasa & sparepart...</p>
+
+    <ng-container *ngIf="!loadingOrderDetail">
+      <h3 class="detail-subtitle">Jasa Servis</h3>
+      <div class="table-scroll" *ngIf="order.jobs.length; else noJobs">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Jasa</th>
+              <th class="text-right">Harga</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let job of order.jobs">
+              <td>{{ job.name }}</td>
+              <td class="text-right">{{ job.price | rupiah }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noJobs>
+        <p class="empty-text">Tidak ada jasa servis.</p>
+      </ng-template>
+
+      <h3 class="detail-subtitle">Sparepart</h3>
+      <div class="table-scroll" *ngIf="order.parts.length; else noParts">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Sparepart</th>
+              <th class="text-right">Qty</th>
+              <th class="text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let part of order.parts">
+              <td>{{ part.name }}</td>
+              <td class="text-right">{{ part.quantity }}</td>
+              <td class="text-right">{{ part.subtotal | rupiah }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noParts>
+        <p class="empty-text">Tidak ada penggantian sparepart.</p>
+      </ng-template>
+
+      <dl class="detail-list order-summary">
+        <dt>Diskon</dt>
+        <dd>{{ order.discount | rupiah }}</dd>
+
+        <dt>Total Biaya</dt>
+        <dd><strong>{{ order.total | rupiah }}</strong></dd>
+      </dl>
+    </ng-container>
+  </div>
+</app-modal>
+
+<app-confirm-dialog
+  [open]="isConfirmOpen"
+  title="Hapus pelanggan?"
+  message="Data pelanggan akan dihapus dari daftar."
+  confirmLabel="Hapus"
+  cancelLabel="Batal"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>
+
+<app-toast [message]="toastMessage"></app-toast>

@@ -1,0 +1,195 @@
+<app-page-header
+  title="Jasa Servis"
+  subtitle="Kelola layanan servis Bengkel Andy Motor"
+></app-page-header>
+
+<section class="summary">
+  <div class="summary-item">
+    <span class="summary-label">Total Jasa</span>
+    <span class="summary-value">{{ totalCount }}</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Jasa Aktif</span>
+    <span class="summary-value">{{ activeCount }}</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Jasa Nonaktif</span>
+    <span class="summary-value">{{ inactiveCount }}</span>
+  </div>
+</section>
+
+<section class="toolbar">
+  <input
+    class="search-input"
+    type="text"
+    placeholder="Cari kode atau nama jasa..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onFilterChange()"
+  />
+
+  <select
+    class="filter-select"
+    aria-label="Filter kategori"
+    [(ngModel)]="categoryFilter"
+    (ngModelChange)="onFilterChange()"
+  >
+    <option value="">Semua kategori</option>
+    <option *ngFor="let item of categories" [value]="item">{{ item }}</option>
+  </select>
+
+  <select
+    class="filter-select"
+    aria-label="Filter status"
+    [(ngModel)]="statusFilter"
+    (ngModelChange)="onFilterChange()"
+  >
+    <option *ngFor="let item of statusOptions" [value]="item">
+      {{ item === 'Semua' ? 'Semua status' : item }}
+    </option>
+  </select>
+
+  <button type="button" class="btn btn-primary btn-add" (click)="openAddForm()">
+    + Tambah Jasa
+  </button>
+</section>
+
+<section class="panel">
+  <ng-container *ngIf="serviceItems.length; else noItems">
+    <div class="table-scroll" *ngIf="pagedItems.length; else notFound">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kode</th>
+            <th>Nama Jasa</th>
+            <th>Kategori</th>
+            <th class="text-right">Estimasi Waktu</th>
+            <th class="text-right">Harga</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of pagedItems; let i = index">
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td>{{ item.code }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.category }}</td>
+            <td class="text-right">{{ item.estimatedMinutes }} menit</td>
+            <td class="text-right">{{ item.price | rupiah }}</td>
+            <td>
+              <app-status-badge
+                [label]="statusLabel(item)"
+                [tone]="statusTone(item)"
+              ></app-status-badge>
+            </td>
+            <td>
+  <div class="actions-cell">
+    <button type="button" class="link-btn" (click)="openDetail(item)">Detail</button>
+    <button type="button" class="link-btn" (click)="openEditForm(item)">Edit</button>
+    <button type="button" class="link-btn link-btn-danger" (click)="askDelete(item)">Hapus</button>
+  </div>
+</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #notFound>
+      <div class="empty-state">
+        <p class="empty-title">Jasa servis tidak ditemukan</p>
+        <p class="empty-text">Coba ubah kata pencarian atau filter.</p>
+      </div>
+    </ng-template>
+
+    <div class="pagination" *ngIf="pagedItems.length">
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+      >&#8249;</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        *ngFor="let page of pageNumbers"
+        [class.is-active]="page === currentPage"
+        (click)="goToPage(page)"
+      >{{ page }}</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)"
+      >&#8250;</button>
+    </div>
+  </ng-container>
+
+  <ng-template #noItems>
+    <div class="empty-state">
+      <p class="empty-title">Belum ada jasa servis</p>
+      <p class="empty-text">Tambahkan jasa servis untuk mulai mengelola layanan bengkel.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddForm()">+ Tambah Jasa</button>
+    </div>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="isFormOpen"
+  [title]="editingItem ? 'Edit Jasa Servis' : 'Tambah Jasa Servis'"
+  (closed)="closeForm()"
+>
+  <app-service-item-form
+    [serviceItem]="editingItem"
+    [serviceItems]="serviceItems"
+    (save)="onFormSave($event)"
+    (cancel)="closeForm()"
+  ></app-service-item-form>
+</app-modal>
+
+<app-modal
+  [open]="isDetailOpen"
+  title="Detail Jasa Servis"
+  (closed)="closeDetail()"
+>
+  <div class="detail-content" *ngIf="selectedItem as item">
+    <dl class="detail-list">
+      <dt>Kode</dt>
+      <dd>{{ item.code }}</dd>
+
+      <dt>Nama Jasa</dt>
+      <dd>{{ item.name }}</dd>
+
+      <dt>Kategori</dt>
+      <dd>{{ item.category }}</dd>
+
+      <dt>Estimasi Waktu</dt>
+      <dd>{{ item.estimatedMinutes }} menit</dd>
+
+      <dt>Harga</dt>
+      <dd>{{ item.price | rupiah }}</dd>
+
+      <dt>Status</dt>
+      <dd>
+        <app-status-badge
+          [label]="statusLabel(item)"
+          [tone]="statusTone(item)"
+        ></app-status-badge>
+      </dd>
+    </dl>
+  </div>
+</app-modal>
+
+<app-confirm-dialog
+  [open]="isConfirmOpen"
+  title="Hapus jasa servis?"
+  message="Data jasa servis akan dihapus dari daftar."
+  confirmLabel="Hapus"
+  cancelLabel="Batal"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null"></app-toast>

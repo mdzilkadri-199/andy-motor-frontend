@@ -1,0 +1,13 @@
+<div class="app-layout">
+  <!-- 1. Sidebar berada di paling kiri penuh dari atas ke bawah -->
+  <app-sidebar [collapsed]="sidebarCollapsed"></app-sidebar>
+
+  <!-- 2. Bagian sebelah kanan (berisi Topbar di atas, dan Konten di bawahnya) -->
+  <div class="main-wrapper">
+    <app-topbar (toggleSidebar)="onToggleSidebar()"></app-topbar>
+
+    <main class="content-body">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,196 @@
+<app-page-header title="Transaksi Servis" subtitle="Catat dan pantau pengerjaan servis kendaraan" />
+
+<div class="summary">
+  <span><strong>{{ orders.length }}</strong> total</span>
+  <span><strong>{{ countByStatus('Menunggu') }}</strong> menunggu</span>
+  <span><strong>{{ countByStatus('Dikerjakan') }}</strong> dikerjakan</span>
+  <span><strong>{{ countByStatus('Selesai') }}</strong> selesai</span>
+  <span><strong>{{ countByStatus('Dibatalkan') }}</strong> dibatalkan</span>
+</div>
+
+<div class="toolbar">
+  <input
+    type="search"
+    placeholder="Cari no. servis, pelanggan, atau plat..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onFilterChange()"
+  />
+  <select [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+    @for (s of statusOptions; track s) {
+      <option [value]="s">{{ s === 'Semua' ? 'Semua status' : s }}</option>
+    }
+  </select>
+  
+  <!-- Tombol Servis Baru: hanya admin/kasir -->
+  @if (canCreate) {
+    <button type="button" class="btn btn-primary" (click)="openForm()">+ Servis Baru</button>
+  }
+</div>
+
+<!-- Penanganan State: Loading, Error, & Empty -->
+@if (loading && orders.length === 0) {
+  <div class="empty">Memuat data servis...</div>
+} @else if (loadError) {
+  <div class="empty">
+    {{ loadError }}
+    <button type="button" class="btn btn-small" (click)="reload()">Coba lagi</button>
+  </div>
+} @else if (orders.length === 0) {
+  <div class="empty">Belum ada transaksi servis. Klik "Servis Baru" untuk mencatat servis pertama.</div>
+} @else if (filteredOrders.length === 0) {
+  <div class="empty">Tidak ada transaksi servis yang cocok dengan pencarian atau filter.</div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No. Servis</th>
+          <th>Waktu</th>
+          <th>Pelanggan</th>
+          <th>Kendaraan</th>
+          <th>Mekanik</th>
+          <th class="num">Total</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of pagedOrders; track o.id) {
+          <tr>
+            <td>{{ o.orderNumber }}</td>
+            <td>{{ o.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+            <td>{{ o.customerName }}</td>
+            <td>
+              {{ o.plateNumber }}
+              <div class="muted small">{{ o.vehicleLabel }}</div>
+            </td>
+            <td>{{ o.mechanic }}</td>
+            <td class="num">{{ o.total | rupiah }}</td>
+            <td><span [class]="badgeClass(o.status)">{{ o.status }}</span></td>
+            <td class="actions">
+              <button type="button" class="link" (click)="openDetail(o)">Detail</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span>{{ filteredOrders.length }} transaksi</span>
+    <div class="pages">
+      <button type="button" class="btn btn-small" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">Sebelumnya</button>
+      @for (p of pageNumbers; track p) {
+        <button type="button" class="btn btn-small" [class.current]="p === currentPage" (click)="goToPage(p)">{{ p }}</button>
+      }
+      <button type="button" class="btn btn-small" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">Berikutnya</button>
+    </div>
+  </div>
+}
+
+@if (isFormOpen) {
+  <app-modal [open]="true" size="wide" title="Servis Baru" (closed)="closeForm()">
+    <app-service-order-form
+      [errorMessage]="formError"
+      (saved)="onFormSave($event)"
+      (cancelled)="closeForm()"
+    />
+  </app-modal>
+}
+
+@if (selectedOrder; as order) {
+  <app-modal [open]="true" size="wide" title="Detail Servis" (closed)="closeDetail()">
+    <dl class="detail">
+      <dt>No. Servis</dt><dd>{{ order.orderNumber }}</dd>
+      <dt>Waktu</dt><dd>{{ order.date | date: 'dd MMM yyyy, HH:mm' }}</dd>
+      <dt>Status</dt><dd><span [class]="badgeClass(order.status)">{{ order.status }}</span></dd>
+      <dt>Pelanggan</dt><dd>{{ order.customerName }}</dd>
+      <dt>Kendaraan</dt><dd>{{ order.plateNumber }} - {{ order.vehicleLabel }}</dd>
+      <dt>Mekanik</dt><dd>{{ order.mechanic }}</dd>
+      <dt>Keluhan</dt><dd>{{ order.complaint }}</dd>
+    </dl>
+
+    <h3>Jasa Servis</h3>
+    <table class="detail-items">
+      <thead>
+        <tr><th>Jasa</th><th class="num">Tarif</th></tr>
+      </thead>
+      <tbody>
+        @for (j of order.jobs; track j.serviceItemId) {
+          <tr>
+            <td>{{ j.name }}<div class="muted small">{{ j.code }}</div></td>
+            <td class="num">{{ j.price | rupiah }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h3>Sparepart</h3>
+    @if (order.parts.length === 0) {
+      <p class="muted">Tidak ada sparepart yang dipakai.</p>
+    } @else {
+      <table class="detail-items">
+        <thead>
+          <tr><th>Sparepart</th><th class="num">Harga</th><th class="num">Jumlah</th><th class="num">Subtotal</th></tr>
+        </thead>
+        <tbody>
+          @for (p of order.parts; track p.sparepartId) {
+            <tr>
+              <td>{{ p.name }}<div class="muted small">{{ p.code }}</div></td>
+              <td class="num">{{ p.unitPrice | rupiah }}</td>
+              <td class="num">{{ p.quantity }}</td>
+              <td class="num">{{ p.subtotal | rupiah }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <div class="totals">
+      <div><span>Total jasa</span><strong>{{ order.serviceTotal | rupiah }}</strong></div>
+      <div><span>Total sparepart</span><strong>{{ order.partsTotal | rupiah }}</strong></div>
+      <div class="grand"><span>Total</span><strong>{{ order.total | rupiah }}</strong></div>
+    </div>
+
+    @if (order.status !== 'Dibatalkan') {
+      <div class="totals">
+        <div>
+          <span>Status pembayaran</span>
+          <span [class]="paymentBadgeClass(paymentStatus(order))">{{ paymentStatus(order) }}</span>
+        </div>
+        <div><span>Sudah dibayar</span><strong>{{ paidAmount(order) | rupiah }}</strong></div>
+        <div><span>Sisa tagihan</span><strong>{{ remainingAmount(order) | rupiah }}</strong></div>
+      </div>
+    }
+
+    @if (detailError) {
+      <p class="error">{{ detailError }}</p>
+    }
+
+    @if (confirmingCancel) {
+      <div class="confirm-box">
+        <p>Batalkan servis ini? Status Dibatalkan tidak bisa diubah lagi.</p>
+        <div class="buttons">
+          <button type="button" class="btn" (click)="confirmingCancel = false">Tidak</button>
+          <button type="button" class="btn btn-danger" (click)="changeStatus(order, 'Dibatalkan')">Ya, batalkan</button>
+        </div>
+      </div>
+    } @else {
+      @if (canCancel(order) && hasPayment(order)) {
+        <p class="muted small">Servis tidak bisa dibatalkan karena sudah ada pembayaran.</p>
+      }
+      <div class="buttons">
+        @if (canCancel(order) && !hasPayment(order)) {
+          <button type="button" class="btn btn-outline-danger" (click)="confirmingCancel = true">Batalkan Servis</button>
+        }
+        @for (next of progressActions(order); track next) {
+          <button type="button" class="btn btn-primary" (click)="changeStatus(order, next)">
+            Ubah ke {{ next }}
+          </button>
+        }
+      </div>
+    }
+  </app-modal>
+}
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null" />

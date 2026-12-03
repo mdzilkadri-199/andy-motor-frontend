@@ -1,0 +1,168 @@
+<app-page-header
+  title="Kendaraan"
+  subtitle="Kelola data kendaraan pelanggan"
+></app-page-header>
+
+<section class="toolbar">
+  <input
+    class="search-input"
+    type="text"
+    placeholder="Cari nomor polisi, pemilik, merk, atau tipe..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onSearchChange()"
+  />
+  <button type="button" class="btn btn-primary" (click)="openAddForm()">
+    + Tambah Kendaraan
+  </button>
+</section>
+
+<section class="panel">
+  <ng-container *ngIf="!loadError; else errorState">
+    <ng-container *ngIf="!(loading && !vehicles.length); else loadingState">
+      <ng-container *ngIf="vehicles.length; else noVehicles">
+        <div class="table-scroll" *ngIf="pagedVehicles.length; else notFound">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>No. Polisi</th>
+                <th>Pemilik</th>
+                <th>Merk</th>
+                <th>Tipe</th>
+                <th class="text-right">Tahun</th>
+                <th class="text-right">Kilometer</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let vehicle of pagedVehicles; let i = index">
+                <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+                <td>{{ vehicle.plateNumber }}</td>
+                <td>{{ ownerName(vehicle.customerId) }}</td>
+                <td>{{ vehicle.brand }}</td>
+                <td>{{ vehicle.type }}</td>
+                <td class="text-right">{{ vehicle.year }}</td>
+                <td class="text-right">{{ vehicle.mileage | number }} km</td>
+                <td class="actions-cell">
+                  <button type="button" class="link-btn" (click)="openDetail(vehicle)">Detail</button>
+                  <button type="button" class="link-btn" (click)="openEditForm(vehicle)">Edit</button>
+                  <button type="button" class="link-btn link-btn-danger" (click)="askDelete(vehicle)">Hapus</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ng-template #notFound>
+          <div class="empty-state">
+            <p class="empty-title">Kendaraan tidak ditemukan</p>
+            <p class="empty-text">Coba gunakan kata pencarian yang berbeda.</p>
+          </div>
+        </ng-template>
+
+        <div class="pagination" *ngIf="pagedVehicles.length">
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage === 1"
+            (click)="goToPage(currentPage - 1)"
+          >&#8249;</button>
+
+          <button
+            type="button"
+            class="page-btn"
+            *ngFor="let page of pageNumbers"
+            [class.is-active]="page === currentPage"
+            (click)="goToPage(page)"
+          >{{ page }}</button>
+
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage === totalPages"
+            (click)="goToPage(currentPage + 1)"
+          >&#8250;</button>
+        </div>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+
+  <ng-template #errorState>
+    <div class="empty-state">
+      <p class="empty-title empty-title-error">Data kendaraan gagal dimuat</p>
+      <p class="empty-text">{{ loadError }}</p>
+      <button type="button" class="btn btn-primary" (click)="reload()">Coba lagi</button>
+    </div>
+  </ng-template>
+
+  <ng-template #loadingState>
+    <div class="empty-state">
+      <p class="empty-text">Memuat data kendaraan...</p>
+    </div>
+  </ng-template>
+
+  <ng-template #noVehicles>
+    <div class="empty-state">
+      <p class="empty-title">Belum ada kendaraan</p>
+      <p class="empty-text">Tambahkan kendaraan pelanggan untuk mulai mengelola data bengkel.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddForm()">+ Tambah Kendaraan</button>
+    </div>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="isFormOpen"
+  [title]="editingVehicle ? 'Edit Kendaraan' : 'Tambah Kendaraan'"
+  (closed)="closeForm()"
+>
+  <app-vehicle-form
+    [vehicle]="editingVehicle"
+    [customers]="customers"
+    (save)="onFormSave($event)"
+    (cancel)="closeForm()"
+  ></app-vehicle-form>
+</app-modal>
+
+<app-modal
+  [open]="isDetailOpen"
+  title="Detail Kendaraan"
+  (closed)="closeDetail()"
+>
+  <div class="detail-content" *ngIf="selectedVehicle as vehicle">
+    <h3 class="detail-subtitle">Informasi Kendaraan</h3>
+    <dl class="detail-list">
+      <dt>Nomor Polisi</dt>
+      <dd>{{ vehicle.plateNumber }}</dd>
+
+      <dt>Pemilik</dt>
+      <dd>{{ ownerName(vehicle.customerId) }}</dd>
+
+      <dt>Merk</dt>
+      <dd>{{ vehicle.brand }}</dd>
+
+      <dt>Tipe</dt>
+      <dd>{{ vehicle.type }}</dd>
+
+      <dt>Tahun</dt>
+      <dd>{{ vehicle.year }}</dd>
+
+      <dt>Kilometer</dt>
+      <dd>{{ vehicle.mileage | number }} km</dd>
+    </dl>
+
+    <h3 class="detail-subtitle">Riwayat Servis</h3>
+    <p class="empty-text">Belum ada riwayat servis untuk kendaraan ini.</p>
+  </div>
+</app-modal>
+
+<app-confirm-dialog
+  [open]="isConfirmOpen"
+  title="Hapus kendaraan?"
+  message="Kendaraan akan dihapus dari data pelanggan."
+  confirmLabel="Hapus"
+  cancelLabel="Batal"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>
+
+<app-toast [message]="toastMessage"></app-toast>

@@ -1,0 +1,70 @@
+<form class="vehicle-form" (ngSubmit)="onSubmit()">
+  <label for="vehicle-customer">Pelanggan</label>
+  <select
+    id="vehicle-customer"
+    name="customerId"
+    [(ngModel)]="customerId"
+    (blur)="customerTouched = true"
+  >
+    <option [ngValue]="null">Pilih pelanggan</option>
+    <option *ngFor="let customer of customers" [ngValue]="customer.id">
+      {{ customer.name }} — {{ customer.phone }}
+    </option>
+  </select>
+  <p class="field-error" *ngIf="customerError">{{ customerError }}</p>
+
+  <label for="vehicle-plate">Nomor Polisi (opsional)</label>
+  <input
+    id="vehicle-plate"
+    name="plateNumber"
+    type="text"
+    placeholder="Kosongkan jika kendaraan tanpa plat"
+    maxlength="20"
+    [(ngModel)]="plateNumber"
+  />
+
+  <label for="vehicle-brand">Merk</label>
+  <input
+    id="vehicle-brand"
+    name="brand"
+    type="text"
+    [(ngModel)]="brand"
+    (blur)="brandTouched = true"
+  />
+  <p class="field-error" *ngIf="brandError">{{ brandError }}</p>
+
+  <label for="vehicle-type">Tipe</label>
+  <input
+    id="vehicle-type"
+    name="type"
+    type="text"
+    [(ngModel)]="type"
+    (blur)="typeTouched = true"
+  />
+  <p class="field-error" *ngIf="typeError">{{ typeError }}</p>
+
+  <label for="vehicle-year">Tahun (opsional)</label>
+  <input
+    id="vehicle-year"
+    name="year"
+    type="number"
+    [(ngModel)]="year"
+    (blur)="yearTouched = true"
+  />
+  <p class="field-error" *ngIf="yearError">{{ yearError }}</p>
+
+  <label for="vehicle-mileage">Kilometer (opsional)</label>
+  <input
+    id="vehicle-mileage"
+    name="mileage"
+    type="number"
+    [(ngModel)]="mileage"
+    (blur)="mileageTouched = true"
+  />
+  <p class="field-error" *ngIf="mileageError">{{ mileageError }}</p>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Batal</button>
+    <button type="submit" class="btn btn-primary">Simpan</button>
+  </div>
+</form>

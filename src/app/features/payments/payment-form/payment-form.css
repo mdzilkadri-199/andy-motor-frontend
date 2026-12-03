@@ -1,0 +1,28 @@
+.info { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0 0 16px; font-size: 14px; }
+.info dt { font-weight: 600; }
+.info dd { margin: 0; }
+.info .remaining { font-weight: 600; color: var(--color-primary); }
+
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+label { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.field input, .field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+.field input:focus, .field select:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; }
+
+.amount-row { display: flex; gap: 8px; }
+.amount-row input { flex: 1 1 0; min-width: 0; }
+.amount-row .btn { flex: none; white-space: nowrap; }
+
+.error { color: var(--color-error); font-size: 12px; }
+p.error { margin: 0 0 12px; font-size: 13px; }
+
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn { padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 4px; background: #fff; color: var(--color-text); cursor: pointer; font: inherit; }
+.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }

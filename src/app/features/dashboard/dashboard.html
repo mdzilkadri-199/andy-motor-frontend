@@ -1,0 +1,141 @@
+<app-page-header
+  title="Dashboard"
+  subtitle="Ringkasan aktivitas Bengkel Andy Motor"
+  [date]="today"
+></app-page-header>
+
+<section class="summary-grid">
+  <div class="summary-card">
+    <span class="summary-label">Pendapatan Hari Ini</span>
+    <span class="summary-value">{{ formatCurrency(summary.pendapatanHariIni) }}</span>
+  </div>
+  <div class="summary-card">
+    <span class="summary-label">Transaksi Hari Ini</span>
+    <span class="summary-value">{{ summary.transaksiHariIni }}</span>
+  </div>
+  <div class="summary-card">
+    <span class="summary-label">Servis Hari Ini</span>
+    <span class="summary-value">{{ summary.servisHariIni }}</span>
+  </div>
+  <div class="summary-card">
+    <span class="summary-label">Sparepart Stok Menipis</span>
+    <span class="summary-value">{{ summary.stokMenipis }}</span>
+  </div>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Servis Sedang Berjalan</h2>
+
+  <div class="table-scroll" *ngIf="ongoingServices.length; else noService">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Servis</th>
+          <th>Pelanggan</th>
+          <th>Kendaraan</th>
+          <th>Keluhan</th>
+          <th>Mekanik</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of ongoingServices">
+          <td>{{ item.noServis }}</td>
+          <td>{{ item.pelanggan }}</td>
+          <td>{{ item.kendaraan }}</td>
+          <td>{{ item.keluhan }}</td>
+          <td>{{ item.mekanik }}</td>
+          <td>
+            <app-status-badge
+              [label]="item.status"
+              [tone]="serviceStatusTone(item.status)"
+            ></app-status-badge>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noService>
+    <p class="empty-state">Tidak ada servis yang sedang berjalan.</p>
+  </ng-template>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Transaksi Terbaru</h2>
+
+  <div class="table-scroll" *ngIf="recentTransactions.length; else noTransaction">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Transaksi</th>
+          <th>Pelanggan</th>
+          <th>Jenis</th>
+          <th class="text-right">Total</th>
+          <th>Metode</th>
+          <th>Waktu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let trx of recentTransactions">
+          <td>{{ trx.noTransaksi }}</td>
+          <td>{{ trx.pelanggan }}</td>
+          <td>{{ trx.jenis }}</td>
+          <td class="text-right">{{ formatCurrency(trx.total) }}</td>
+          <td>{{ trx.metode }}</td>
+          <td>{{ trx.waktu }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noTransaction>
+    <p class="empty-state">Belum ada transaksi hari ini.</p>
+  </ng-template>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Stok Sparepart Menipis</h2>
+
+  <div class="table-scroll" *ngIf="lowStockItems.length; else noLowStock">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Sparepart</th>
+          <th class="text-right">Stok</th>
+          <th class="text-right">Minimum</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let stock of lowStockItems">
+          <td>{{ stock.sparepart }}</td>
+          <td class="text-right">{{ stock.stok }}</td>
+          <td class="text-right">{{ stock.minimum }}</td>
+          <td>
+            <app-status-badge
+              [label]="stock.status"
+              [tone]="stockStatusTone(stock.status)"
+            ></app-status-badge>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #noLowStock>
+    <p class="empty-state">Semua stok sparepart dalam kondisi aman.</p>
+  </ng-template>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Aksi Cepat</h2>
+  <div class="quick-actions-row">
+    <button type="button" class="quick-action-btn" disabled title="Segera hadir">
+      Transaksi Penjualan
+    </button>
+    <button type="button" class="quick-action-btn" disabled title="Segera hadir">
+      Buat Servis
+    </button>
+    <button type="button" class="quick-action-btn" disabled title="Segera hadir">
+      Tambah Pelanggan
+    </button>
+  </div>
+</section>

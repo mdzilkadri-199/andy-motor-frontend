@@ -1,0 +1,38 @@
+.confirm-message {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  border-radius: 3px;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: var(--color-text);
+}
+
+.btn-secondary:hover {
+  background-color: #f2f0ee;
+}
+
+.btn-danger {
+  background-color: var(--color-error);
+  color: #ffffff;
+  border-color: var(--color-error);
+}
+
+.btn-danger:hover {
+  opacity: 0.9;
+}

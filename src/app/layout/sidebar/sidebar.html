@@ -1,0 +1,36 @@
+@if (!collapsed) {
+  <div class="sidebar-backdrop" (click)="collapsed = true; collapsedChange.emit(true)"></div>
+}
+
+<nav class="sidebar" [class.is-collapsed]="collapsed">
+  <div class="sidebar-header">
+    <span class="material-icons brand-icon">two_wheeler</span>
+    <span class="brand-text">Andy Motor</span>
+  </div>
+
+  <div class="sidebar-inner">
+    <ng-container *ngFor="let group of groups">
+      <div class="nav-group">
+        <span class="nav-group-label" *ngIf="group.label">{{ group.label }}</span>
+        <ng-container *ngFor="let item of group.items">
+          <a
+            *ngIf="item.route; else placeholder"
+            class="nav-item"
+            [routerLink]="item.route"
+            routerLinkActive="is-active"
+            [title]="collapsed ? item.label : ''"
+          >
+            <span class="material-icons nav-icon" *ngIf="item.icon">{{ item.icon }}</span>
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+          <ng-template #placeholder>
+            <span class="nav-item is-disabled" [title]="item.label">
+              <span class="material-icons nav-icon" *ngIf="item.icon">{{ item.icon }}</span>
+              <span class="nav-label">{{ item.label }}</span>
+            </span>
+          </ng-template>
+        </ng-container>
+      </div>
+    </ng-container>
+  </div>
+</nav>

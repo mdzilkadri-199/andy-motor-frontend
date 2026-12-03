@@ -1,0 +1,44 @@
+<div class="form">
+  <dl class="info">
+    <dt>No. Servis</dt><dd>{{ order.orderNumber }}</dd>
+    <dt>Pelanggan</dt><dd>{{ order.customerName }}</dd>
+    <dt>Kendaraan</dt><dd>{{ order.plateNumber }} - {{ order.vehicleLabel }}</dd>
+    <dt>Total tagihan</dt><dd>{{ order.total | rupiah }}</dd>
+    <dt>Sudah dibayar</dt><dd>{{ paid | rupiah }}</dd>
+    <dt>Sisa tagihan</dt><dd class="remaining">{{ remaining | rupiah }}</dd>
+  </dl>
+
+  <div class="field">
+    <label for="amount">Nominal pembayaran (Rp)</label>
+    <div class="amount-row">
+      <input id="amount" type="number" min="1" [max]="remaining" [(ngModel)]="amount" />
+      <button type="button" class="btn" (click)="payInFull()">Bayar lunas</button>
+    </div>
+    @if (submitted && amountError) {
+      <small class="error">{{ amountError }}</small>
+    }
+  </div>
+
+  <div class="field">
+    <label for="method">Metode pembayaran</label>
+    <select id="method" [(ngModel)]="method">
+      @for (m of methods; track m) {
+        <option [value]="m">{{ m }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="note">Catatan (opsional)</label>
+    <input id="note" type="text" maxlength="200" [(ngModel)]="note" placeholder="Mis. DP, pelunasan, no. referensi transfer" />
+  </div>
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn" (click)="cancel()">Batal</button>
+    <button type="button" class="btn btn-primary" (click)="submit()">Simpan Pembayaran</button>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 3px;
+  line-height: 1.6;
+}
+
+.tone-neutral {
+  background-color: #eceae7;
+  color: var(--color-secondary);
+}
+
+.tone-warning {
+  background-color: #fbe9d0;
+  color: var(--color-warning);
+}
+
+.tone-success {
+  background-color: #e1f0e2;
+  color: var(--color-success);
+}
+
+.tone-error {
+  background-color: #f8dcdc;
+  color: var(--color-error);
+}

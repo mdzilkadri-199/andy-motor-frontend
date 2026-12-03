@@ -1,0 +1,103 @@
+<form class="sparepart-form" (ngSubmit)="onSubmit()">
+  <div class="form-row">
+    <div class="field">
+      <label for="sp-code">Kode Sparepart</label>
+      <input
+        id="sp-code"
+        name="code"
+        type="text"
+        [(ngModel)]="code"
+        (blur)="codeTouched = true"
+      />
+      <p class="field-error" *ngIf="codeError">{{ codeError }}</p>
+    </div>
+
+    <div class="field">
+      <label for="sp-category">Kategori</label>
+      <select
+        id="sp-category"
+        name="category"
+        [(ngModel)]="category"
+        (blur)="categoryTouched = true"
+      >
+        <option [ngValue]="null">Pilih kategori</option>
+        <option *ngFor="let item of categories" [ngValue]="item">{{ item }}</option>
+      </select>
+      <p class="field-error" *ngIf="categoryError">{{ categoryError }}</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="sp-name">Nama Sparepart</label>
+    <input
+      id="sp-name"
+      name="name"
+      type="text"
+      [(ngModel)]="name"
+      (blur)="nameTouched = true"
+    />
+    <p class="field-error" *ngIf="nameError">{{ nameError }}</p>
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for="sp-purchase">Harga Beli (Rp)</label>
+      <input
+        id="sp-purchase"
+        name="purchasePrice"
+        type="number"
+        [(ngModel)]="purchasePrice"
+        (blur)="purchasePriceTouched = true"
+      />
+      <p class="field-error" *ngIf="purchasePriceError">{{ purchasePriceError }}</p>
+    </div>
+
+    <div class="field">
+      <label for="sp-selling">Harga Jual (Rp)</label>
+      <input
+        id="sp-selling"
+        name="sellingPrice"
+        type="number"
+        [(ngModel)]="sellingPrice"
+        (blur)="sellingPriceTouched = true"
+      />
+      <p class="field-error" *ngIf="sellingPriceError">{{ sellingPriceError }}</p>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for="sp-stock">{{ isEditing ? 'Stok' : 'Stok Awal' }}</label>
+      <input
+        id="sp-stock"
+        name="stock"
+        type="number"
+        [(ngModel)]="stock"
+        [disabled]="isEditing"
+        (blur)="stockTouched = true"
+      />
+      <p class="field-error" *ngIf="stockError">{{ stockError }}</p>
+      <p class="field-hint" *ngIf="isEditing">Stok tidak diubah lewat form ini.</p>
+    </div>
+
+    <div class="field">
+      <label for="sp-minimum">Minimum Stok</label>
+      <input
+        id="sp-minimum"
+        name="minimumStock"
+        type="number"
+        [(ngModel)]="minimumStock"
+        (blur)="minimumStockTouched = true"
+      />
+      <p class="field-error" *ngIf="minimumStockError">{{ minimumStockError }}</p>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Batal</button>
+    @if (serverError) {
+  <p class="form-error">{{ serverError }}</p>
+}
+    <button type="submit" class="btn btn-primary">Simpan</button>
+  </div>
+</form>

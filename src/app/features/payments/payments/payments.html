@@ -1,0 +1,152 @@
+<app-page-header title="Pembayaran" subtitle="Catat pembayaran dan pantau tagihan transaksi servis" />
+
+<div class="summary">
+  <span><strong>{{ outstandingTotal | rupiah }}</strong> tagihan belum lunas</span>
+  <span><strong>{{ countByStatus('Belum Dibayar') }}</strong> belum dibayar</span>
+  <span><strong>{{ countByStatus('Sebagian') }}</strong> sebagian</span>
+  <span><strong>{{ countByStatus('Lunas') }}</strong> lunas</span>
+</div>
+
+<div class="toolbar">
+  <input
+    type="search"
+    placeholder="Cari no. servis, pelanggan, atau plat..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onFilterChange()"
+  />
+  <select [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+    @for (s of statusOptions; track s) {
+      <option [value]="s">{{ s === 'Semua' ? 'Semua status bayar' : s }}</option>
+    }
+  </select>
+</div>
+
+@if (loading && bills.length === 0) {
+  <div class="empty">Memuat data pembayaran...</div>
+} @else if (loadError) {
+  <div class="empty">
+    {{ loadError }}
+    <button type="button" class="btn btn-small" (click)="reload()">Coba lagi</button>
+  </div>
+  } @else if (bills.length === 0) {
+  <div class="empty">Belum ada tagihan. Tagihan muncul otomatis dari transaksi servis yang dibuat di menu Servis.</div>
+} @else if (filteredBills.length === 0) {
+  <div class="empty">Tidak ada tagihan yang cocok dengan pencarian atau filter.</div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No. Servis</th>
+          <th>Pelanggan</th>
+          <th>Kendaraan</th>
+          <th class="num">Total</th>
+          <th class="num">Dibayar</th>
+          <th class="num">Sisa</th>
+          <th>Status Bayar</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of pagedBills; track b.order.id) {
+          <tr>
+            <td>{{ b.order.orderNumber }}</td>
+            <td>{{ b.order.customerName }}</td>
+            <td>
+              {{ b.order.plateNumber }}
+              <div class="muted small">{{ b.order.vehicleLabel }}</div>
+            </td>
+            <td class="num">{{ b.order.total | rupiah }}</td>
+            <td class="num">{{ b.paid | rupiah }}</td>
+            <td class="num">{{ b.remaining | rupiah }}</td>
+            <td><span [class]="badgeClass(b.status)">{{ b.status }}</span></td>
+            <td class="actions">
+              <button type="button" class="link" (click)="openDetail(b.order)">Detail</button>
+              @if (canPay(b.order)) {
+  <button type="button" class="link" (click)="openPay(b.order)">Bayar</button>
+}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span>{{ filteredBills.length }} tagihan</span>
+    <div class="pages">
+      <button type="button" class="btn btn-small" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">Sebelumnya</button>
+      @for (p of pageNumbers; track p) {
+        <button type="button" class="btn btn-small" [class.current]="p === currentPage" (click)="goToPage(p)">{{ p }}</button>
+      }
+      <button type="button" class="btn btn-small" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">Berikutnya</button>
+    </div>
+  </div>
+}
+
+@if (payingOrder; as order) {
+  <app-modal [open]="true" title="Catat Pembayaran" (closed)="closePay()">
+    <app-payment-form
+      [order]="order"
+      [errorMessage]="formError"
+      (saved)="onPaySave($event)"
+      (cancelled)="closePay()"
+    />
+  </app-modal>
+}
+
+@if (detailOrder; as order) {
+  <app-modal [open]="true" size="wide" title="Detail Pembayaran" (closed)="closeDetail()">
+    <dl class="detail">
+      <dt>No. Servis</dt><dd>{{ order.orderNumber }}</dd>
+      <dt>Pelanggan</dt><dd>{{ order.customerName }}</dd>
+      <dt>Kendaraan</dt><dd>{{ order.plateNumber }} - {{ order.vehicleLabel }}</dd>
+      <dt>Status servis</dt><dd>{{ order.status }}</dd>
+      <dt>Status bayar</dt><dd><span [class]="badgeClass(statusOf(order))">{{ statusOf(order) }}</span></dd>
+    </dl>
+
+    <div class="totals">
+      <div><span>Total tagihan</span><strong>{{ order.total | rupiah }}</strong></div>
+      <div><span>Sudah dibayar</span><strong>{{ paidAmount(order) | rupiah }}</strong></div>
+      <div class="grand"><span>Sisa tagihan</span><strong>{{ remainingAmount(order) | rupiah }}</strong></div>
+    </div>
+
+    <h3>Riwayat Pembayaran</h3>
+    @if (historyOf(order).length === 0) {
+      <p class="muted">Belum ada pembayaran untuk servis ini.</p>
+    } @else {
+      <table class="detail-items">
+        <thead>
+          <tr>
+            <th>No. Kuitansi</th>
+            <th>Waktu</th>
+            <th>Metode</th>
+            <th class="num">Nominal</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of historyOf(order); track p.id) {
+            <tr>
+              <td>{{ p.receiptNumber }}</td>
+              <td>{{ p.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+              <td>{{ p.method }}</td>
+              <td class="num">{{ p.amount | rupiah }}</td>
+              <td>{{ p.note || '-' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (canPay(order)) {
+  <div class="buttons">
+    <button type="button" class="btn btn-primary" (click)="openPay(order)">Catat Pembayaran</button>
+  </div>
+} @else if (order.status !== 'Selesai' && remainingAmount(order) > 0) {
+  <p class="muted small">Pembayaran bisa dicatat setelah servis berstatus Selesai.</p>
+}
+  </app-modal>
+}
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null" />

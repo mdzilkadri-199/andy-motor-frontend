@@ -1,0 +1,169 @@
+<app-page-header title="Manajemen Stok" subtitle="Pantau stok sparepart dan riwayat pergerakannya" />
+
+<div class="summary">
+  <span><strong>{{ totalCount }}</strong> jenis sparepart</span>
+  <span><strong>{{ availableCount }}</strong> tersedia</span>
+  <span><strong>{{ lowStockCount }}</strong> menipis</span>
+  <span><strong>{{ outOfStockCount }}</strong> habis</span>
+</div>
+
+<div class="tabs">
+  <button type="button" class="tab" [class.active]="tab === 'stok'" (click)="setTab('stok')">Stok Saat Ini</button>
+  <button type="button" class="tab" [class.active]="tab === 'riwayat'" (click)="setTab('riwayat')">
+    Riwayat Pergerakan ({{ historyCount }})
+  </button>
+</div>
+
+@if (tab === 'stok') {
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Cari kode atau nama sparepart..."
+      [(ngModel)]="stockSearch"
+      (ngModelChange)="onStockFilterChange()"
+    />
+    <select [(ngModel)]="statusFilter" (ngModelChange)="onStockFilterChange()">
+      @for (s of statusOptions; track s) {
+        <option [value]="s">{{ s === 'Semua' ? 'Semua status' : s }}</option>
+      }
+    </select>
+  </div>
+
+  @if (all.length === 0) {
+    <div class="empty">Belum ada data sparepart.</div>
+  } @else if (filteredStock.length === 0) {
+    <div class="empty">Tidak ada sparepart yang cocok dengan pencarian atau filter.</div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama</th>
+            <th>Kategori</th>
+            <th class="num">Stok</th>
+            <th class="num">Minimum</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pagedStock; track item.id) {
+            <tr>
+              <td>{{ item.code }}</td>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category }}</td>
+              <td class="num"><strong>{{ item.stock }}</strong></td>
+              <td class="num">{{ item.minimumStock }}</td>
+              <td><span [class]="statusClass(item)">{{ statusOf(item) }}</span></td>
+              <td class="actions">
+                <button type="button" class="link" (click)="openReceive(item)">Stok Masuk</button>
+                <button type="button" class="link" (click)="openAdjust(item)">Penyesuaian</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>{{ filteredStock.length }} sparepart</span>
+      <div class="pages">
+        <button type="button" class="btn btn-small" [disabled]="stockPage === 1" (click)="goToStockPage(stockPage - 1)">Sebelumnya</button>
+        @for (p of stockPageNumbers; track p) {
+          <button type="button" class="btn btn-small" [class.current]="p === stockPage" (click)="goToStockPage(p)">{{ p }}</button>
+        }
+        <button type="button" class="btn btn-small" [disabled]="stockPage === stockTotalPages" (click)="goToStockPage(stockPage + 1)">Berikutnya</button>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Cari sparepart atau referensi..."
+      [(ngModel)]="historySearch"
+      (ngModelChange)="onHistoryFilterChange()"
+    />
+    <select [(ngModel)]="typeFilter" (ngModelChange)="onHistoryFilterChange()">
+      @for (t of typeOptions; track t) {
+        <option [value]="t">{{ t === 'Semua' ? 'Semua jenis' : t }}</option>
+      }
+    </select>
+  </div>
+
+  @if (historyCount === 0) {
+    <div class="empty">
+      Belum ada pergerakan stok. Riwayat tercatat otomatis saat ada penjualan, servis, stok masuk, atau penyesuaian.
+    </div>
+  } @else if (filteredHistory.length === 0) {
+    <div class="empty">Tidak ada riwayat yang cocok dengan pencarian atau filter.</div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Sparepart</th>
+            <th>Jenis</th>
+            <th class="num">Perubahan</th>
+            <th class="num">Stok Sesudah</th>
+            <th>Referensi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of pagedHistory; track m.id) {
+            <tr>
+              <td>{{ m.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+              <td>
+                {{ m.name }}
+                <div class="muted small">{{ m.code }}</div>
+              </td>
+              <td>{{ m.type }}</td>
+              <td class="num">
+                <strong [class.plus]="m.change > 0" [class.minus]="m.change < 0">{{ formatChange(m.change) }}</strong>
+              </td>
+              <td class="num">{{ m.stockAfter }}</td>
+              <td>{{ m.reference }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>{{ filteredHistory.length }} catatan</span>
+      <div class="pages">
+        <button type="button" class="btn btn-small" [disabled]="historyPage === 1" (click)="goToHistoryPage(historyPage - 1)">Sebelumnya</button>
+        @for (p of historyPageNumbers; track p) {
+          <button type="button" class="btn btn-small" [class.current]="p === historyPage" (click)="goToHistoryPage(p)">{{ p }}</button>
+        }
+        <button type="button" class="btn btn-small" [disabled]="historyPage === historyTotalPages" (click)="goToHistoryPage(historyPage + 1)">Berikutnya</button>
+      </div>
+    </div>
+  }
+}
+
+@if (receivingSparepart; as item) {
+  <app-modal [open]="true" title="Stok Masuk" (closed)="closeReceive()">
+    <app-stock-receive-form
+      [sparepart]="item"
+      [errorMessage]="formError"
+      (saved)="onReceiveSave($event)"
+      (cancelled)="closeReceive()"
+    />
+  </app-modal>
+}
+
+@if (adjustingSparepart; as item) {
+  <app-modal [open]="true" title="Penyesuaian Stok" (closed)="closeAdjust()">
+    <app-stock-adjust-form
+      [sparepart]="item"
+      [errorMessage]="formError"
+      (saved)="onAdjustSave($event)"
+      (cancelled)="closeAdjust()"
+    />
+  </app-modal>
+}
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null" />

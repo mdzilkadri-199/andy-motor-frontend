@@ -1,0 +1,7 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+  </div>
+  <span class="page-date" *ngIf="date">{{ date | date: 'dd MMMM y' }}</span>
+</div>

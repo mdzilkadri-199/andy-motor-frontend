@@ -1,0 +1,225 @@
+<app-page-header title="Laporan" subtitle="Ringkasan penjualan, servis, dan penggunaan sparepart" />
+
+<div class="toolbar">
+  <label class="field">
+    <span>Periode</span>
+    <select [(ngModel)]="period" (ngModelChange)="refresh()">
+      @for (p of periods; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+  </label>
+
+  @if (isCustomPeriod) {
+    <label class="field">
+      <span>Dari</span>
+      <input type="date" [(ngModel)]="customFrom" (ngModelChange)="refresh()" />
+    </label>
+    <label class="field">
+      <span>Sampai</span>
+      <input type="date" [(ngModel)]="customTo" (ngModelChange)="refresh()" />
+    </label>
+  }
+</div>
+
+@if (rangeError) {
+  <p class="error">{{ rangeError }}</p>
+} @else if (rangeLabel) {
+  <p class="range">Periode: <strong>{{ rangeLabel }}</strong></p>
+} @else {
+  <p class="range muted">Pilih tanggal mulai dan tanggal akhir untuk menampilkan laporan.</p>
+}
+
+<div class="tabs">
+  <button type="button" class="tab" [class.active]="tab === 'ringkasan'" (click)="setTab('ringkasan')">Ringkasan</button>
+  <button type="button" class="tab" [class.active]="tab === 'penjualan'" (click)="setTab('penjualan')">Penjualan</button>
+  <button type="button" class="tab" [class.active]="tab === 'servis'" (click)="setTab('servis')">Servis</button>
+  <button type="button" class="tab" [class.active]="tab === 'sparepart'" (click)="setTab('sparepart')">Penggunaan Sparepart</button>
+</div>
+
+@switch (tab) {
+  @case ('ringkasan') {
+    <div class="cards">
+      <div class="card card-main">
+        <div class="card-label">Total transaksi masuk</div>
+        <div class="card-value">{{ summary.cashIn | rupiah }}</div>
+        <div class="card-note">Nilai penjualan sparepart + pembayaran servis diterima</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Penjualan sparepart</div>
+        <div class="card-value">{{ summary.salesTotal | rupiah }}</div>
+        <div class="card-note">{{ summary.salesCount }} transaksi</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Nilai servis</div>
+        <div class="card-value">{{ summary.serviceValue | rupiah }}</div>
+        <div class="card-note">
+          {{ summary.serviceCount }} servis. Jasa {{ summary.serviceJobs | rupiah }},
+          sparepart {{ summary.serviceParts | rupiah }}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Pembayaran servis diterima</div>
+        <div class="card-value">{{ summary.paymentsTotal | rupiah }}</div>
+        <div class="card-note">
+          {{ summary.paymentsCount }} pembayaran. Tunai {{ summary.paymentsCash | rupiah }},
+          transfer {{ summary.paymentsTransfer | rupiah }}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Piutang servis (selesai, belum lunas)</div>
+        <div class="card-value">{{ summary.receivable | rupiah }}</div>
+        <div class="card-note">Sisa tagihan dari servis selesai yang dibuat pada periode</div>
+      </div>
+    </div>
+
+    <ul class="notes">
+      <li>Servis dihitung berdasarkan tanggal dibuat. Servis yang dibatalkan tidak dihitung.</li>
+      <li>Pembayaran servis dihitung berdasarkan tanggal pembayaran dicatat, jadi bisa berasal dari servis di luar periode.</li>
+    </ul>
+  }
+
+  @case ('penjualan') {
+    @if (salesReport.sales.length === 0) {
+      <div class="empty">Tidak ada transaksi penjualan pada periode ini.</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No. Transaksi</th>
+              <th>Waktu</th>
+              <th class="num">Jumlah Item</th>
+              <th>Pembayaran</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of salesReport.sales; track s.id) {
+              <tr>
+                <td>{{ s.invoiceNumber }}</td>
+                <td>{{ s.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+                <td class="num">{{ s.items.length }}</td>
+                <td>{{ s.paymentMethod }}</td>
+                <td class="num">{{ s.total | rupiah }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">Total ({{ salesReport.sales.length }} transaksi)</td>
+              <td class="num">{{ salesReport.total | rupiah }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  }
+
+  @case ('servis') {
+    <div class="chips">
+      @for (c of serviceReport.statusCounts; track c.status) {
+        <span [class]="badgeClass(c.status)">{{ c.status }}: {{ c.count }}</span>
+      }
+    </div>
+
+    <div class="toolbar">
+      <label class="field">
+        <span>Status</span>
+        <select [(ngModel)]="serviceStatusFilter">
+          @for (s of statusOptions; track s) {
+            <option [value]="s">{{ s === 'Semua' ? 'Semua status' : s }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (serviceReport.orders.length === 0) {
+      <div class="empty">Tidak ada transaksi servis pada periode ini.</div>
+    } @else if (filteredServiceOrders.length === 0) {
+      <div class="empty">Tidak ada servis dengan status tersebut pada periode ini.</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No. Servis</th>
+              <th>Waktu</th>
+              <th>Pelanggan</th>
+              <th>Kendaraan</th>
+              <th>Status</th>
+              <th class="num">Jasa</th>
+              <th class="num">Sparepart</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of filteredServiceOrders; track o.id) {
+              <tr>
+                <td>{{ o.orderNumber }}</td>
+                <td>{{ o.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+                <td>{{ o.customerName }}</td>
+                <td>{{ o.plateNumber }}</td>
+                <td><span [class]="badgeClass(o.status)">{{ o.status }}</span></td>
+                <td class="num">{{ o.serviceTotal | rupiah }}</td>
+                <td class="num">{{ o.partsTotal | rupiah }}</td>
+                <td class="num">{{ o.total | rupiah }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="totals">
+      <div><span>Total jasa (tanpa servis dibatalkan)</span><strong>{{ serviceReport.jobsTotal | rupiah }}</strong></div>
+      <div><span>Total sparepart (tanpa servis dibatalkan)</span><strong>{{ serviceReport.partsTotal | rupiah }}</strong></div>
+      <div class="grand"><span>Nilai servis</span><strong>{{ serviceReport.valueTotal | rupiah }}</strong></div>
+    </div>
+  }
+
+  @case ('sparepart') {
+    @if (usageRows.length === 0) {
+      <div class="empty">Tidak ada sparepart yang keluar pada periode ini.</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Sparepart</th>
+              <th class="num">Terjual</th>
+              <th class="num">Dipakai Servis</th>
+              <th class="num">Total Keluar</th>
+              <th class="num">Nilai</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of usageRows; track r.sparepartId) {
+              <tr>
+                <td>{{ r.code }}</td>
+                <td>{{ r.name }}</td>
+                <td class="num">{{ r.soldQty }}</td>
+                <td class="num">{{ r.serviceQty }}</td>
+                <td class="num"><strong>{{ r.totalQty }}</strong></td>
+                <td class="num">{{ r.value | rupiah }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">Total ({{ usageRows.length }} jenis sparepart)</td>
+              <td class="num">{{ usageTotalQty }}</td>
+              <td class="num">{{ usageTotalValue | rupiah }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="muted small">Nilai memakai harga jual saat transaksi. Servis yang dibatalkan tidak dihitung.</p>
+    }
+  }
+}

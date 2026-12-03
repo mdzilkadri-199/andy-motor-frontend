@@ -1,0 +1,166 @@
+.last-sale {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-success);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.pos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1000px) {
+  .pos { grid-template-columns: 1fr; }
+}
+
+.panel {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.panel h2 { margin: 0 0 12px; font-size: 16px; color: var(--color-text); }
+
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+th { background: #f5f5f5; font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.disabled td { color: var(--color-secondary); background: #fafafa; }
+.num { text-align: right; white-space: nowrap; }
+.qty { width: 90px; }
+.qty input { width: 70px; padding: 4px 6px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; }
+.actions { white-space: nowrap; text-align: right; }
+
+.muted { color: var(--color-secondary); }
+.small { font-size: 12px; }
+.hint { margin: 8px 0 0; font-size: 12px; color: var(--color-secondary); }
+
+.empty { padding: 24px; text-align: center; border: 1px dashed var(--color-border); border-radius: 4px; color: var(--color-secondary); }
+
+.totals { margin: 14px 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.totals div { display: flex; justify-content: space-between; }
+.totals .grand { font-size: 16px; padding-top: 6px; border-top: 1px solid var(--color-border); }
+
+.payment { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.payment label { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.payment input, .payment select { padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; background: #fff; }
+.payment .ok { margin: 0; color: var(--color-success); font-size: 14px; }
+.payment .short { margin: 0; color: var(--color-error); font-size: 14px; }
+
+.error { margin: 0 0 12px; color: var(--color-error); font-size: 13px; }
+
+.buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
+.btn { padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 4px; background: #fff; color: var(--color-text); cursor: pointer; font: inherit; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.btn-small { padding: 4px 10px; font-size: 13px; }
+
+.link { background: none; border: 0; padding: 0; color: var(--color-primary); cursor: pointer; font: inherit; }
+.link:hover { text-decoration: underline; }
+.link.danger { color: var(--color-error); }
+
+.pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; color: var(--color-secondary); flex-wrap: wrap; gap: 8px; }
+.pages { display: flex; align-items: center; gap: 8px; }
+
+.detail { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0 0 12px; }
+.detail dt { font-weight: 600; }
+.detail dd { margin: 0; }
+
+/* ---------- Konfirmasi pembatalan ---------- */
+.confirm-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f0c4c0;
+  border-left: 4px solid #b42318;
+  border-radius: 6px;
+  background: #fdf3f2;
+}
+
+.confirm-box p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #3d1d1a;
+}
+
+.confirm-box .reason {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d1d1a;
+}
+
+.confirm-box .reason input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.confirm-box .reason input:focus {
+  outline: none;
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.15);
+}
+
+.confirm-box .reason small.error {
+  font-weight: 400;
+  color: #b42318;
+}
+
+.confirm-box .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+.btn-danger {
+  background: #b42318;
+  border: 1px solid #b42318;
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #912018;
+}
+
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-outline-danger {
+  background: transparent;
+  border: 1px solid #b42318;
+  color: #b42318;
+}
+
+.btn-outline-danger:hover {
+  background: #fdf3f2;
+}

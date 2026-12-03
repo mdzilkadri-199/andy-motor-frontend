@@ -1,0 +1,135 @@
+<div class="form">
+  <div class="row">
+    <div class="field">
+      <label for="customer">Pelanggan</label>
+      <select id="customer" [(ngModel)]="customerId" (ngModelChange)="onCustomerChange()">
+        <option [ngValue]="null" disabled>Pilih pelanggan</option>
+        @for (c of customers; track c.id) {
+          <option [ngValue]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      @if (submitted && errors.customer) {
+        <small class="error">{{ errors.customer }}</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="vehicle">Kendaraan</label>
+      <select id="vehicle" [(ngModel)]="vehicleId" [disabled]="customerId === null">
+        <option [ngValue]="null" disabled>Pilih kendaraan</option>
+        @for (v of customerVehicles; track v.id) {
+          <option [ngValue]="v.id">{{ v.plateNumber }} - {{ v.brand }} {{ v.type }}</option>
+        }
+      </select>
+      @if (customerId !== null && customerVehicles.length === 0) {
+        <small class="hint">Pelanggan ini belum punya kendaraan. Tambahkan dulu di halaman Kendaraan.</small>
+      }
+      @if (submitted && errors.vehicle) {
+        <small class="error">{{ errors.vehicle }}</small>
+      }
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="complaint">Keluhan pelanggan</label>
+    <textarea id="complaint" rows="3" [(ngModel)]="complaint"></textarea>
+    @if (submitted && errors.complaint) {
+      <small class="error">{{ errors.complaint }}</small>
+    }
+  </div>
+
+  <fieldset class="group">
+    <legend>Jasa servis</legend>
+    @if (serviceOptions.length === 0) {
+      <p class="hint">Belum ada jasa servis aktif.</p>
+    } @else {
+      <div class="checks">
+        @for (s of serviceOptions; track s.id) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="isServiceSelected(s.id)"
+              (change)="toggleService(s.id, $any($event.target).checked)"
+            />
+            <span class="check-name">{{ s.name }}</span>
+            <span class="check-price">{{ s.price | rupiah }}</span>
+          </label>
+        }
+      </div>
+    }
+    @if (submitted && errors.services) {
+      <small class="error">{{ errors.services }}</small>
+    }
+  </fieldset>
+
+  <fieldset class="group">
+    <legend>Sparepart yang dipakai (opsional)</legend>
+
+    <div class="add-part">
+      <select [(ngModel)]="partToAddId">
+        <option [ngValue]="null">Pilih sparepart</option>
+        @for (p of availableSpareparts; track p.id) {
+          <option [ngValue]="p.id">{{ p.name }} (stok {{ p.stock }})</option>
+        }
+      </select>
+      <input type="number" min="1" class="qty-input" [(ngModel)]="partToAddQty" />
+      <button type="button" class="btn" (click)="addPart()">Tambah</button>
+    </div>
+
+    @if (partMessage) {
+      <small class="error">{{ partMessage }}</small>
+    }
+
+    @if (partDetails.length > 0) {
+      <table>
+        <thead>
+          <tr>
+            <th>Sparepart</th>
+            <th class="qty">Jumlah</th>
+            <th class="num">Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of partDetails; track d.sparepart.id) {
+            <tr>
+              <td>
+                {{ d.sparepart.name }}
+                <div class="hint">{{ d.sparepart.sellingPrice | rupiah }} / item</div>
+              </td>
+              <td class="qty">
+                <input
+                  #qty
+                  type="number"
+                  min="1"
+                  [max]="d.sparepart.stock"
+                  [value]="d.quantity"
+                  (change)="onPartQuantityChange(d, qty)"
+                />
+              </td>
+              <td class="num">{{ d.subtotal | rupiah }}</td>
+              <td class="num">
+                <button type="button" class="link danger" (click)="removePart(d)">Hapus</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </fieldset>
+
+  <div class="totals">
+    <div><span>Total jasa</span><strong>{{ serviceTotal | rupiah }}</strong></div>
+    <div><span>Total sparepart</span><strong>{{ partsTotal | rupiah }}</strong></div>
+    <div class="grand"><span>Total</span><strong>{{ total | rupiah }}</strong></div>
+  </div>
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn" (click)="cancel()">Batal</button>
+    <button type="button" class="btn btn-primary" (click)="submit()">Simpan Servis</button>
+  </div>
+</div>

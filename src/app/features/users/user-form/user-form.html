@@ -1,0 +1,65 @@
+<form class="user-form" (ngSubmit)="onSubmit()">
+  <label for="user-name">Nama</label>
+  <input
+    id="user-name"
+    name="name"
+    type="text"
+    [(ngModel)]="name"
+    (blur)="nameTouched = true"
+  />
+  <p class="field-error" *ngIf="nameError">{{ nameError }}</p>
+
+  <label for="user-username">Username</label>
+  <input
+    id="user-username"
+    name="username"
+    type="text"
+    autocomplete="off"
+    [(ngModel)]="username"
+    (blur)="usernameTouched = true"
+  />
+  <p class="field-error" *ngIf="usernameError">{{ usernameError }}</p>
+
+  <label for="user-email">Email</label>
+  <input
+    id="user-email"
+    name="email"
+    type="email"
+    [(ngModel)]="email"
+    (blur)="emailTouched = true"
+  />
+  <p class="field-error" *ngIf="emailError">{{ emailError }}</p>
+
+  <label for="user-role">Role</label>
+  <select id="user-role" name="role" [(ngModel)]="role">
+    <option value="admin">Admin</option>
+    <option value="kasir">Kasir</option>
+    <option value="mekanik">Mekanik</option>
+  </select>
+
+  <label for="user-status">Status</label>
+  <select id="user-status" name="status" [(ngModel)]="status">
+    <option value="aktif">Aktif</option>
+    <option value="nonaktif">Nonaktif</option>
+  </select>
+  <p class="field-error" *ngIf="roleStatusError">{{ roleStatusError }}</p>
+
+  <label for="user-password">
+    Password
+    <span class="label-hint" *ngIf="isEdit">(kosongkan jika tidak diubah)</span>
+  </label>
+  <input
+    id="user-password"
+    name="password"
+    type="password"
+    autocomplete="new-password"
+    [(ngModel)]="password"
+    (blur)="passwordTouched = true"
+  />
+  <p class="field-error" *ngIf="passwordError">{{ passwordError }}</p>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Batal</button>
+    <button type="submit" class="btn btn-primary">Simpan</button>
+  </div>
+</form>

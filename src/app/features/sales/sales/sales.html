@@ -1,0 +1,310 @@
+<app-page-header title="Penjualan" subtitle="Catat penjualan sparepart" />
+
+@if (lastSale; as ls) {
+  <div class="last-sale">
+    Transaksi terakhir <strong>{{ ls.invoiceNumber }}</strong>:
+    total {{ ls.total | rupiah }}
+    @if (ls.paymentMethod === 'Tunai') {
+      , kembalian <strong>{{ ls.change | rupiah }}</strong>
+    }
+  </div>
+}
+
+<div class="pos">
+  <!-- Katalog -->
+  <section class="panel">
+    <h2>Pilih Sparepart</h2>
+    <input
+      type="search"
+      class="search"
+      placeholder="Cari kode atau nama sparepart..."
+      [(ngModel)]="searchTerm"
+    />
+
+    @if (catalogMatches.length === 0) {
+      <div class="empty">Tidak ada sparepart yang cocok dengan pencarian.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama</th>
+            <th class="num">Stok</th>
+            <th class="num">Harga</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of catalog; track item.id) {
+            <tr [class.disabled]="item.stock === 0">
+              <td>{{ item.code }}</td>
+              <td>{{ item.name }}</td>
+              <td class="num">{{ item.stock }}</td>
+              <td class="num">{{ item.sellingPrice | rupiah }}</td>
+              <td class="actions">
+                @if (item.stock === 0) {
+                  <span class="muted">Habis</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    [disabled]="quantityInCart(item) >= item.stock"
+                    (click)="addToCart(item)"
+                  >
+                    Tambah
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (catalogMatches.length > catalogLimit) {
+        <p class="hint">
+          Menampilkan {{ catalogLimit }} dari {{ catalogMatches.length }} sparepart.
+          Gunakan pencarian untuk mempersempit.
+        </p>
+      }
+    }
+  </section>
+
+  <!-- Keranjang dan pembayaran -->
+  <section class="panel">
+    <h2>Keranjang</h2>
+
+    @if (cartDetails.length === 0) {
+      <div class="empty">Keranjang masih kosong. Pilih sparepart di sebelah kiri.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Sparepart</th>
+            <th class="qty">Jumlah</th>
+            <th class="num">Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of cartDetails; track d.sparepart.id) {
+            <tr>
+              <td>
+                {{ d.sparepart.name }}
+                <div class="muted small">{{ d.sparepart.sellingPrice | rupiah }} / item</div>
+              </td>
+              <td class="qty">
+                <input
+                  #qty
+                  type="number"
+                  min="1"
+                  [max]="d.sparepart.stock"
+                  [value]="d.quantity"
+                  (change)="onQuantityChange(d, qty)"
+                />
+              </td>
+              <td class="num">{{ d.subtotal | rupiah }}</td>
+              <td class="actions">
+                <button type="button" class="link danger" (click)="removeLine(d)">Hapus</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <div class="totals">
+      <div><span>Jumlah item</span><strong>{{ itemCount }}</strong></div>
+      <div class="grand"><span>Total</span><strong>{{ total | rupiah }}</strong></div>
+    </div>
+
+    <div class="payment">
+      <label for="method">Metode pembayaran</label>
+      <select id="method" [(ngModel)]="paymentMethod" (ngModelChange)="onPaymentMethodChange()">
+        @for (m of paymentMethods; track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+
+      @if (paymentMethod === 'Tunai') {
+        <label for="paid">Uang diterima (Rp)</label>
+        <input id="paid" type="number" min="0" [(ngModel)]="amountPaid" />
+
+        @if (amountPaid !== null && cartDetails.length > 0) {
+          @if (shortage > 0) {
+            <p class="short">Kurang {{ shortage | rupiah }}</p>
+          } @else {
+            <p class="ok">Kembalian {{ change | rupiah }}</p>
+          }
+        }
+      }
+    </div>
+
+    @if (errorMessage) {
+      <p class="error">{{ errorMessage }}</p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="btn" [disabled]="cart.length === 0" (click)="clearCart()">
+        Kosongkan
+      </button>
+      <button type="button" class="btn btn-primary" [disabled]="!canCheckout" (click)="checkout()">
+        Simpan Transaksi
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Riwayat -->
+<section class="panel history">
+  <h2>Riwayat Transaksi</h2>
+
+  @if (loading && history.length === 0) {
+    <div class="empty">Memuat riwayat transaksi...</div>
+  } @else if (loadError) {
+    <div class="empty">
+      {{ loadError }}
+      <button type="button" class="btn btn-small" (click)="reload()">Coba lagi</button>
+    </div>
+  } @else if (history.length === 0) {
+    <div class="empty">Belum ada transaksi penjualan.</div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>No. Transaksi</th>
+          <th>Waktu</th>
+          <th class="num">Item</th>
+          <th class="num">Total</th>
+          <th>Pembayaran</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of pagedHistory; track s.id) {
+          <tr [class.disabled]="s.status === 'cancelled'">
+            <td>
+              {{ s.invoiceNumber }}
+              @if (s.status === 'cancelled') {
+                <span class="badge badge-error">Dibatalkan</span>
+              }
+            </td>
+            <td>{{ s.date | date: 'dd MMM yyyy, HH:mm' }}</td>
+            <td class="num">{{ s.items.length }}</td>
+            <td class="num">{{ s.total | rupiah }}</td>
+            <td>{{ s.paymentMethod }}</td>
+            <td class="actions">
+              <button type="button" class="link" (click)="openDetail(s)">Detail</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <span>{{ history.length }} transaksi</span>
+      <div class="pages">
+        <button type="button" class="btn btn-small" [disabled]="historyPage === 1" (click)="goToHistoryPage(historyPage - 1)">Sebelumnya</button>
+        <span class="page-info">Halaman {{ historyPage }} / {{ historyTotalPages }}</span>
+        <button type="button" class="btn btn-small" [disabled]="historyPage === historyTotalPages" (click)="goToHistoryPage(historyPage + 1)">Berikutnya</button>
+      </div>
+    </div>
+  }
+</section>
+
+@if (selectedSale; as sale) {
+  <app-modal [open]="true" title="Detail Transaksi" (closed)="closeDetail()">
+    <dl class="detail">
+      <dt>No. Transaksi</dt><dd>{{ sale.invoiceNumber }}</dd>
+      <dt>Waktu</dt><dd>{{ sale.date | date: 'dd MMM yyyy, HH:mm' }}</dd>
+      <dt>Status</dt>
+      <dd>
+        @if (sale.status === 'cancelled') {
+          <span class="badge badge-error">Dibatalkan</span>
+        } @else {
+          <span class="badge badge-success">Selesai</span>
+        }
+      </dd>
+      <dt>Pembayaran</dt><dd>{{ sale.paymentMethod }}</dd>
+    </dl>
+
+    <table class="detail-items">
+      <thead>
+        <tr>
+          <th>Sparepart</th>
+          <th class="num">Harga</th>
+          <th class="num">Jumlah</th>
+          <th class="num">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of sale.items; track item.sparepartId) {
+          <tr>
+            <td>{{ item.name }}<div class="muted small">{{ item.code }}</div></td>
+            <td class="num">{{ item.unitPrice | rupiah }}</td>
+            <td class="num">{{ item.quantity }}</td>
+            <td class="num">{{ item.subtotal | rupiah }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="grand"><span>Total</span><strong>{{ sale.total | rupiah }}</strong></div>
+      <div><span>Dibayar</span><strong>{{ sale.amountPaid | rupiah }}</strong></div>
+      <div><span>Kembalian</span><strong>{{ sale.change | rupiah }}</strong></div>
+    </div>
+
+    @if (cancelError) {
+      <p class="error">{{ cancelError }}</p>
+    }
+
+    @if (sale.status === 'cancelled') {
+      <p class="muted small">Transaksi ini sudah dibatalkan dan stoknya sudah dikembalikan.</p>
+    } @else if (isAdmin) {
+      @if (confirmingCancel) {
+        <div class="confirm-box">
+          <p>
+  <strong>Batalkan penjualan ini?</strong><br />
+  Stok sparepart akan dikembalikan.
+  @if (sale.paymentId !== null) {
+    Pembayaran akan di-void lebih dulu.
+  }
+  Pembatalan tidak bisa diurungkan.
+</p>
+
+          @if (sale.paymentId !== null) {
+            <label class="reason">
+              <span>Alasan void pembayaran</span>
+              <input
+                type="text"
+                [maxlength]="maxReasonLength"
+                placeholder="Mis. salah input barang"
+                [(ngModel)]="cancelReason"
+              />
+              @if (reasonError && cancelReason) {
+                <small class="error">{{ reasonError }}</small>
+              }
+            </label>
+          }
+
+          <div class="buttons">
+            <button type="button" class="btn" [disabled]="cancelling" (click)="closeCancel()">Tidak</button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              [disabled]="cancelling || !!reasonError"
+              (click)="confirmCancel()"
+            >
+              {{ cancelling ? 'Memproses...' : 'Ya, batalkan' }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="buttons">
+          <button type="button" class="btn btn-outline-danger" (click)="openCancel()">Batalkan Penjualan</button>
+        </div>
+      }
+    }
+  </app-modal>
+}
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null" />

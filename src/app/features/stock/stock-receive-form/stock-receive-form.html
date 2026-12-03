@@ -1,0 +1,31 @@
+<div class="form">
+  <dl class="info">
+    <dt>Sparepart</dt><dd>{{ sparepart.name }}</dd>
+    <dt>Kode</dt><dd>{{ sparepart.code }}</dd>
+    <dt>Stok saat ini</dt><dd>{{ sparepart.stock }}</dd>
+  </dl>
+
+  <div class="field">
+    <label for="quantity">Jumlah stok masuk</label>
+    <input id="quantity" type="number" min="1" [(ngModel)]="quantity" />
+    @if (submitted && quantityError) {
+      <small class="error">{{ quantityError }}</small>
+    } @else if (stockAfter !== null) {
+      <small class="hint">Stok setelah ditambah: {{ stockAfter }}</small>
+    }
+  </div>
+
+  <div class="field">
+    <label for="note">Catatan (opsional)</label>
+    <input id="note" type="text" maxlength="200" [(ngModel)]="note" placeholder="Mis. nama pemasok, no. nota pembelian" />
+  </div>
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn" (click)="cancel()">Batal</button>
+    <button type="button" class="btn btn-primary" (click)="submit()">Simpan Stok Masuk</button>
+  </div>
+</div>

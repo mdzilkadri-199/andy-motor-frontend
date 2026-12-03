@@ -1,0 +1,34 @@
+<div class="form">
+  <dl class="info">
+    <dt>Sparepart</dt><dd>{{ sparepart.name }}</dd>
+    <dt>Kode</dt><dd>{{ sparepart.code }}</dd>
+    <dt>Stok di sistem</dt><dd>{{ sparepart.stock }}</dd>
+  </dl>
+
+  <div class="field">
+    <label for="actual">Stok sebenarnya (hasil hitung fisik)</label>
+    <input id="actual" type="number" min="0" [(ngModel)]="actualStock" />
+    @if (submitted && stockError) {
+      <small class="error">{{ stockError }}</small>
+    } @else if (differenceLabel()) {
+      <small class="hint">Selisih terhadap sistem: {{ differenceLabel() }}</small>
+    }
+  </div>
+
+  <div class="field">
+    <label for="reason">Alasan penyesuaian</label>
+    <input id="reason" type="text" maxlength="200" [(ngModel)]="reason" placeholder="Mis. hasil stok opname, barang rusak, selisih hitung" />
+    @if (submitted && reasonError) {
+      <small class="error">{{ reasonError }}</small>
+    }
+  </div>
+
+  @if (errorMessage) {
+    <p class="error">{{ errorMessage }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn" (click)="cancel()">Batal</button>
+    <button type="button" class="btn btn-primary" (click)="submit()">Simpan Penyesuaian</button>
+  </div>
+</div>

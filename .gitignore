@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.angular/
+.vscode/
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+.angular/
+
+# Environment
+.env
+.env.*
+
+# Archives
+*.zip
+
+# IDE
+.idea/

@@ -1,0 +1,219 @@
+<app-page-header
+  title="Sparepart"
+  subtitle="Kelola sparepart dan stok Bengkel Andy Motor"
+></app-page-header>
+
+<section class="summary">
+  <div class="summary-item">
+    <span class="summary-label">Total Sparepart</span>
+    <span class="summary-value">{{ totalCount }}</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Stok Tersedia</span>
+    <span class="summary-value">{{ availableCount }}</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Stok Menipis</span>
+    <span class="summary-value value-warning">{{ lowStockCount }}</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-label">Stok Habis</span>
+    <span class="summary-value value-error">{{ outOfStockCount }}</span>
+  </div>
+</section>
+
+<section class="toolbar">
+  <input
+    class="search-input"
+    type="text"
+    placeholder="Cari kode atau nama sparepart..."
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onFilterChange()"
+  />
+
+  <select
+    class="filter-select"
+    aria-label="Filter kategori"
+    [(ngModel)]="categoryFilter"
+    (ngModelChange)="onFilterChange()"
+  >
+    <option value="">Semua kategori</option>
+    <option *ngFor="let item of categories" [value]="item">{{ item }}</option>
+  </select>
+
+  <select
+    class="filter-select"
+    aria-label="Filter status stok"
+    [(ngModel)]="statusFilter"
+    (ngModelChange)="onFilterChange()"
+  >
+    <option *ngFor="let item of statusOptions" [value]="item">
+      {{ item === 'Semua' ? 'Semua status' : item }}
+    </option>
+  </select>
+
+  <button type="button" class="btn btn-primary btn-add" (click)="openAddForm()">
+    + Tambah Sparepart
+  </button>
+</section>
+
+<section class="panel">
+  <ng-container *ngIf="spareparts.length; else noSpareparts">
+    <div class="table-scroll" *ngIf="pagedSpareparts.length; else notFound">
+      @if (isLoading) {
+  <p>Memuat data sparepart...</p>
+}
+@if (loadError) {
+  <p class="form-error">{{ loadError }} <button type="button" (click)="reload()">Coba lagi</button></p>
+}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kode</th>
+            <th>Nama Sparepart</th>
+            <th>Kategori</th>
+            <th class="text-right">Harga Beli</th>
+            <th class="text-right">Harga Jual</th>
+            <th class="text-right">Stok</th>
+            <th class="text-right">Min. Stok</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of pagedSpareparts; let i = index">
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td>{{ item.code }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.category }}</td>
+            <td class="text-right">{{ item.purchasePrice | rupiah }}</td>
+            <td class="text-right">{{ item.sellingPrice | rupiah }}</td>
+            <td class="text-right">{{ item.stock }}</td>
+            <td class="text-right">{{ item.minimumStock }}</td>
+            <td>
+              <app-status-badge
+                [label]="statusOf(item)"
+                [tone]="statusTone(item)"
+              ></app-status-badge>
+            </td>
+            <td>
+  <div class="actions-cell">
+    <button type="button" class="link-btn" (click)="openDetail(item)">Detail</button>
+    <button type="button" class="link-btn" (click)="openEditForm(item)">Edit</button>
+    <button type="button" class="link-btn link-btn-danger" (click)="askDelete(item)">Hapus</button>
+  </div>
+</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #notFound>
+      <div class="empty-state">
+        <p class="empty-title">Sparepart tidak ditemukan</p>
+        <p class="empty-text">Coba ubah kata pencarian atau filter.</p>
+      </div>
+    </ng-template>
+
+    <div class="pagination" *ngIf="pagedSpareparts.length">
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+      >&#8249;</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        *ngFor="let page of pageNumbers"
+        [class.is-active]="page === currentPage"
+        (click)="goToPage(page)"
+      >{{ page }}</button>
+
+      <button
+        type="button"
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)"
+      >&#8250;</button>
+    </div>
+  </ng-container>
+
+  <ng-template #noSpareparts>
+    <div class="empty-state">
+      <p class="empty-title">Belum ada sparepart</p>
+      <p class="empty-text">Tambahkan sparepart untuk mulai mengelola inventory.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddForm()">+ Tambah Sparepart</button>
+    </div>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="isFormOpen"
+  [title]="editingSparepart ? 'Edit Sparepart' : 'Tambah Sparepart'"
+  (closed)="closeForm()"
+>
+  <app-sparepart-form
+    [sparepart]="editingSparepart"
+    [spareparts]="spareparts"
+    (save)="onFormSave($event)"
+    (cancel)="closeForm()"
+    [serverError]="formError" [saving]="isSaving"
+  ></app-sparepart-form>
+</app-modal>
+
+<app-modal
+  [open]="isDetailOpen"
+  title="Detail Sparepart"
+  (closed)="closeDetail()"
+>
+  <div class="detail-content" *ngIf="selectedSparepart as item">
+    <dl class="detail-list">
+      <dt>Kode</dt>
+      <dd>{{ item.code }}</dd>
+
+      <dt>Nama</dt>
+      <dd>{{ item.name }}</dd>
+
+      <dt>Kategori</dt>
+      <dd>{{ item.category }}</dd>
+
+      <dt>Harga Beli</dt>
+      <dd>{{ item.purchasePrice | rupiah }}</dd>
+
+      <dt>Harga Jual</dt>
+      <dd>{{ item.sellingPrice | rupiah }}</dd>
+
+      <dt>Stok</dt>
+      <dd>{{ item.stock }}</dd>
+
+      <dt>Minimum Stok</dt>
+      <dd>{{ item.minimumStock }}</dd>
+
+      <dt>Status</dt>
+      <dd>
+        <app-status-badge
+          [label]="statusOf(item)"
+          [tone]="statusTone(item)"
+        ></app-status-badge>
+      </dd>
+    </dl>
+
+    <h3 class="detail-subtitle">Riwayat Stok</h3>
+    <p class="empty-text">Belum ada riwayat perubahan stok.</p>
+  </div>
+</app-modal>
+
+<app-confirm-dialog
+  [open]="isConfirmOpen"
+  title="Hapus sparepart?"
+  message="Data sparepart akan dihapus dari daftar."
+  confirmLabel="Hapus"
+  cancelLabel="Batal"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>
+
+<app-toast [message]="toastMessage" (dismissed)="toastMessage = null"></app-toast>

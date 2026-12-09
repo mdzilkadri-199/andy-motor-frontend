@@ -5,4 +5,4 @@ const isLocalhost =
 // Alamat dasar API backend (Go + Gin)
 export const API_BASE_URL = isLocalhost
   ? 'http://localhost:8080/api/v1'
-  : 'https://URL-BACKEND-VERCEL-ANDA.vercel.app/api/v1';
+  : 'https://andy-motor-backend.vercel.app/api/v1';

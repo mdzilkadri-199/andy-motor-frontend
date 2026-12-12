@@ -193,8 +193,6 @@ export class Sales {
       next: ({ sale, paymentError }) => {
         this.saving = false;
         this.lastSale = sale;
-        // Penjualan sudah tercatat di server (stok berkurang), jadi keranjang
-        // selalu dikosongkan agar tidak terjual dua kali.
         this.cart = [];
         this.amountPaid = null;
         this.historyPage = 1;
@@ -208,7 +206,6 @@ export class Sales {
         }
       },
       error: (err) => {
-        // Penjualan ditolak server (mis. stok tidak cukup): keranjang dipertahankan.
         this.saving = false;
         this.errorMessage = apiErrorMessage(err, 'Gagal menyimpan transaksi.');
         this.spareparts.load();
@@ -249,7 +246,6 @@ export class Sales {
     this.historyPage = page;
   }
 
-  // Detail dimuat ulang dari server saat baris dibuka.
   openDetail(sale: Sale): void {
     this.selectedSale = sale;
     this.resetCancel();
@@ -271,6 +267,171 @@ export class Sales {
     this.resetCancel();
   }
 
+  // ---------- Cetak Nota ----------
+  printReceipt(sale: Sale): void {
+    // Jika item belum dimuat lengkap (misalnya klik Cetak langsung dari tabel riwayat),
+    // muat detailnya dari server terlebih dahulu sebelum mencetak.
+    const hasCompleteItems =
+      sale.items.length > 0 && sale.items.every((item) => Boolean(item.name));
+
+    if (!hasCompleteItems) {
+      this.saleStore.loadDetail(sale.id).subscribe({
+        next: (detail) => this.renderAndPrint(detail),
+        error: (err) => {
+          this.toastMessage = `Gagal memuat data nota: ${apiErrorMessage(err)}`;
+        },
+      });
+      return;
+    }
+
+    this.renderAndPrint(sale);
+  }
+
+  private renderAndPrint(sale: Sale): void {
+    const formatRp = (val: number) =>
+      new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+      }).format(val ?? 0);
+
+    const formattedDate = new Date(sale.date).toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const cashierName = this.auth.getUser()?.name ?? '-';
+
+    const itemsRows = sale.items
+      .map(
+        (item) => `
+        <tr>
+          <td colspan="2" style="padding-top:4px;font-weight:600;">${this.escapeHtml(item.name)}</td>
+        </tr>
+        <tr>
+          <td style="padding-bottom:4px;border-bottom:1px dashed #ccc;">
+            ${item.quantity} x ${formatRp(item.unitPrice)}
+          </td>
+          <td style="text-align:right;padding-bottom:4px;border-bottom:1px dashed #ccc;">
+            ${formatRp(item.subtotal)}
+          </td>
+        </tr>
+      `,
+      )
+      .join('');
+
+    const statusBanner =
+      sale.status === 'cancelled'
+        ? `<div style="text-align:center;font-weight:bold;border:1px solid #000;padding:3px;margin:6px 0;">*** DIBATALKAN ***</div>`
+        : '';
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Nota ${this.escapeHtml(sale.invoiceNumber)}</title>
+        <style>
+          @page { margin: 4mm; }
+          body {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            color: #000;
+            width: 72mm;
+            margin: 0 auto;
+          }
+          .center { text-align: center; }
+          .right { text-align: right; }
+          .bold { font-weight: bold; }
+          .divider { border-top: 1px dashed #000; margin: 6px 0; }
+          table { width: 100%; border-collapse: collapse; }
+          td { vertical-align: top; }
+        </style>
+      </head>
+      <body>
+        <div class="center">
+          <div class="bold" style="font-size:15px;">BENGKEL ANDY MOTOR</div>
+          <div style="font-size:11px;">Penjualan Sparepart & Servis Motor</div>
+        </div>
+
+        <div class="divider"></div>
+        ${statusBanner}
+
+        <table>
+          <tr><td>No. Nota</td><td class="right bold">${this.escapeHtml(sale.invoiceNumber)}</td></tr>
+          <tr><td>Waktu</td><td class="right">${formattedDate}</td></tr>
+          <tr><td>Kasir</td><td class="right">${this.escapeHtml(cashierName)}</td></tr>
+          <tr><td>Metode</td><td class="right">${this.escapeHtml(sale.paymentMethod)}</td></tr>
+        </table>
+
+        <div class="divider"></div>
+
+        <table>
+          <tbody>
+            ${itemsRows}
+          </tbody>
+        </table>
+
+        <div class="divider"></div>
+
+        <table>
+          <tr class="bold" style="font-size:13px;">
+            <td>TOTAL</td>
+            <td class="right">${formatRp(sale.total)}</td>
+          </tr>
+          <tr>
+            <td>Dibayar</td>
+            <td class="right">${formatRp(sale.amountPaid)}</td>
+          </tr>
+          <tr>
+            <td>Kembalian</td>
+            <td class="right">${formatRp(sale.change)}</td>
+          </tr>
+        </table>
+
+        <div class="divider"></div>
+        <div class="center" style="font-size:11px;margin-top:8px;">
+          Terima kasih atas kunjungan Anda.<br/>
+          Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.
+        </div>
+      </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+
+      iframe.contentWindow?.focus();
+      setTimeout(() => {
+        iframe.contentWindow?.print();
+        setTimeout(() => document.body.removeChild(iframe), 1000);
+      }, 150);
+    }
+  }
+
+  private escapeHtml(text: string): string {
+    return (text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   // ---------- Pembatalan penjualan (admin) ----------
   private resetCancel(): void {
     this.confirmingCancel = false;
@@ -288,7 +449,6 @@ export class Sales {
     this.resetCancel();
   }
 
-  // Alasan wajib hanya kalau ada pembayaran yang harus di-void.
   get reasonError(): string {
     const sale = this.selectedSale;
     if (!sale || sale.paymentId === null) {
@@ -322,8 +482,6 @@ export class Sales {
       error: (err) => {
         this.cancelling = false;
         this.cancelError = apiErrorMessage(err, 'Gagal membatalkan penjualan.');
-        // Jika void sudah berhasil tetapi pembatalan gagal, store sudah memuat ulang
-        // data; ambil versi terbaru supaya tombol dan status sesuai.
         const latest = this.saleStore.all.find((s) => s.id === sale.id);
         if (latest) {
           this.selectedSale = latest;

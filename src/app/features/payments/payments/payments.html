@@ -28,7 +28,7 @@
     {{ loadError }}
     <button type="button" class="btn btn-small" (click)="reload()">Coba lagi</button>
   </div>
-  } @else if (bills.length === 0) {
+} @else if (bills.length === 0) {
   <div class="empty">Belum ada tagihan. Tagihan muncul otomatis dari transaksi servis yang dibuat di menu Servis.</div>
 } @else if (filteredBills.length === 0) {
   <div class="empty">Tidak ada tagihan yang cocok dengan pencarian atau filter.</div>
@@ -63,8 +63,8 @@
             <td class="actions">
               <button type="button" class="link" (click)="openDetail(b.order)">Detail</button>
               @if (canPay(b.order)) {
-  <button type="button" class="link" (click)="openPay(b.order)">Bayar</button>
-}
+                <button type="button" class="link" (click)="openPay(b.order)">Bayar</button>
+              }
             </td>
           </tr>
         }
@@ -123,6 +123,7 @@
             <th>Metode</th>
             <th class="num">Nominal</th>
             <th>Catatan</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -139,13 +140,16 @@
       </table>
     }
 
-    @if (canPay(order)) {
-  <div class="buttons">
-    <button type="button" class="btn btn-primary" (click)="openPay(order)">Catat Pembayaran</button>
-  </div>
-} @else if (order.status !== 'Selesai' && remainingAmount(order) > 0) {
-  <p class="muted small">Pembayaran bisa dicatat setelah servis berstatus Selesai.</p>
-}
+    <div class="buttons">
+      <button type="button" class="btn" (click)="printOrderBill(order)">Cetak Nota</button>
+      @if (canPay(order)) {
+        <button type="button" class="btn btn-primary" (click)="openPay(order)">Catat Pembayaran</button>
+      }
+    </div>
+
+    @if (!canPay(order) && order.status !== 'Selesai' && remainingAmount(order) > 0) {
+      <p class="muted small">Pembayaran bisa dicatat setelah servis berstatus Selesai.</p>
+    }
   </app-modal>
 }
 

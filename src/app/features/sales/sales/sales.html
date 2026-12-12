@@ -2,11 +2,16 @@
 
 @if (lastSale; as ls) {
   <div class="last-sale">
-    Transaksi terakhir <strong>{{ ls.invoiceNumber }}</strong>:
-    total {{ ls.total | rupiah }}
-    @if (ls.paymentMethod === 'Tunai') {
-      , kembalian <strong>{{ ls.change | rupiah }}</strong>
-    }
+    <span>
+      Transaksi terakhir <strong>{{ ls.invoiceNumber }}</strong>:
+      total {{ ls.total | rupiah }}
+      @if (ls.paymentMethod === 'Tunai') {
+        , kembalian <strong>{{ ls.change | rupiah }}</strong>
+      }
+    </span>
+    <button type="button" class="btn btn-small" (click)="printReceipt(ls)">
+      Cetak Nota
+    </button>
   </div>
 }
 
@@ -253,6 +258,11 @@
       <div><span>Kembalian</span><strong>{{ sale.change | rupiah }}</strong></div>
     </div>
 
+    <div class="buttons receipt-actions">
+  <button type="button" class="btn btn-primary" (click)="printReceipt(sale)">
+    Cetak Nota
+  </button>
+</div>
     @if (cancelError) {
       <p class="error">{{ cancelError }}</p>
     }
@@ -263,13 +273,13 @@
       @if (confirmingCancel) {
         <div class="confirm-box">
           <p>
-  <strong>Batalkan penjualan ini?</strong><br />
-  Stok sparepart akan dikembalikan.
-  @if (sale.paymentId !== null) {
-    Pembayaran akan di-void lebih dulu.
-  }
-  Pembatalan tidak bisa diurungkan.
-</p>
+            <strong>Batalkan penjualan ini?</strong><br />
+            Stok sparepart akan dikembalikan.
+            @if (sale.paymentId !== null) {
+              Pembayaran akan di-void lebih dulu.
+            }
+            Pembatalan tidak bisa diurungkan.
+          </p>
 
           @if (sale.paymentId !== null) {
             <label class="reason">

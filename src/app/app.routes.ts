@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth-guard';
+import { authGuard, guestGuard, roleGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -17,6 +17,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
+        canActivate: [roleGuard(['admin', 'kasir'])],
         loadComponent: () =>
           import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
@@ -59,21 +60,25 @@ export const routes: Routes = [
       },
       {
         path: 'payments',
+        canActivate: [roleGuard(['admin', 'kasir'])],
         loadComponent: () =>
           import('./features/payments/payments/payments').then((m) => m.Payments),
       },
       {
         path: 'stock',
+        canActivate: [roleGuard(['admin'])],
         loadComponent: () =>
           import('./features/stock/stock/stock').then((m) => m.Stock),
       },
       {
         path: 'reports',
+        canActivate: [roleGuard(['admin'])],
         loadComponent: () =>
           import('./features/reports/reports/reports').then((m) => m.Reports),
       },
-            {
+      {
         path: 'users',
+        canActivate: [roleGuard(['admin'])],
         loadComponent: () =>
           import('./features/users/users').then((m) => m.Users),
       },

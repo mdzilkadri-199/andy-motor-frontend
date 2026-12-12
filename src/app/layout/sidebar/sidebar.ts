@@ -2,11 +2,13 @@ import { Component, Input, Output, EventEmitter, HostListener, ElementRef, injec
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Auth } from '../../core/services/auth';
 
 interface NavItem {
   label: string;
   route?: string;
   icon?: string;
+  roles?: string[];
 }
 
 interface NavGroup {
@@ -23,18 +25,15 @@ interface NavGroup {
 })
 export class Sidebar {
   private elementRef = inject(ElementRef);
+  private auth = inject(Auth);
 
   @Input() collapsed = false;
-  @Output() collapsedChange = new EventEmitter<boolean>(); // Mendukung two-way binding jika diperlukan
+  @Output() collapsedChange = new EventEmitter<boolean>();
 
-  // Deteksi klik di luar sidebar khusus untuk layar mobile
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    // Jalankan hanya jika layar berada di mode mobile (<= 768px) dan sidebar sedang terbuka (!collapsed)
     if (window.innerWidth <= 768 && !this.collapsed) {
       const clickedInside = this.elementRef.nativeElement.contains(event.target);
-      
-      // Cek juga apakah yang diklik adalah tombol toggle di topbar (opsional, sesuaikan class tombol toggle Anda)
       const toggleBtn = (event.target as HTMLElement).closest('.toggle-btn');
 
       if (!clickedInside && !toggleBtn) {
@@ -44,11 +43,12 @@ export class Sidebar {
     }
   }
 
-  // ... data groups & lainnya tetap sama ...
-  groups: NavGroup[] = [
-    { 
-      label: null, 
-      items: [{ label: 'Dashboard', route: '/dashboard', icon: 'dashboard' }] 
+  private allGroups: NavGroup[] = [
+    {
+      label: null,
+      items: [
+        { label: 'Dashboard', route: '/dashboard', icon: 'dashboard', roles: ['admin', 'kasir'] },
+      ],
     },
     {
       label: 'Master Data',
@@ -65,20 +65,40 @@ export class Sidebar {
         { label: 'Penjualan', route: '/sales', icon: 'point_of_sale' },
         { label: 'Servis', route: '/service-orders', icon: 'assignment' },
         { label: 'Monitoring', route: '/monitoring', icon: 'monitor' },
-        { label: 'Pembayaran', route: '/payments', icon: 'payment' },
+        { label: 'Pembayaran', route: '/payments', icon: 'payment', roles: ['admin', 'kasir'] },
       ],
     },
-    { 
-      label: 'Inventori', 
-      items: [{ label: 'Stok', route: '/stock', icon: 'inventory_2' }] 
+    {
+      label: 'Inventori',
+      items: [
+        { label: 'Stok', route: '/stock', icon: 'inventory_2', roles: ['admin'] },
+      ],
     },
-    { 
-      label: 'Laporan', 
-      items: [{ label: 'Laporan', route: '/reports', icon: 'bar_chart' }] 
+    {
+      label: 'Laporan',
+      items: [
+        { label: 'Laporan', route: '/reports', icon: 'bar_chart', roles: ['admin'] },
+      ],
     },
-    { 
-      label: 'Admin', 
-      items: [{ label: 'Pengguna', route: '/users', icon: 'admin_panel_settings' }] 
+    {
+      label: 'Admin',
+      items: [
+        { label: 'Pengguna', route: '/users', icon: 'admin_panel_settings', roles: ['admin'] },
+      ],
     },
   ];
+
+  // Dihitung sekali saat komponen dibuat agar tidak memicu infinite change detection loop
+  groups: NavGroup[] = this.buildGroups();
+
+  private buildGroups(): NavGroup[] {
+    const currentRole = this.auth.getUser()?.role?.toLowerCase() ?? '';
+
+    return this.allGroups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !item.roles || item.roles.includes(currentRole)),
+      }))
+      .filter((group) => group.items.length > 0);
+  }
 }
